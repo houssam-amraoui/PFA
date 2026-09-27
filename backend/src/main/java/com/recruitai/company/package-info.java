@@ -1,2 +1,2 @@
-/** Companies, memberships, and invitations. Feature implementation is intentionally deferred. */
+/** Company profiles, single-company memberships, and recruiter invitations. */
 package com.recruitai.company;

@@ -58,35 +58,40 @@ import {
 } from "./auth-session";
 import { routeRole, sessionDestination } from "./auth";
 import type { SessionView } from "./auth-api";
+import {
+  DashboardPreviewProvider,
+  type DashboardPreviewState,
+} from "./dashboard-preview";
+import { formatMessage, messages } from "./messages";
 
 const candidateNav = [
-  { path: "dashboard", label: "Overview", icon: LayoutDashboard },
-  { path: "recommended", label: "Recommended jobs", icon: Sparkles },
-  { path: "jobs", label: "Explore jobs", icon: Search },
-  { path: "favorites", label: "Saved jobs", icon: Bookmark },
-  { path: "applications", label: "My applications", icon: BriefcaseBusiness },
-  { path: "interviews", label: "Interviews", icon: CalendarDays },
-  { path: "profile", label: "My profile", icon: UserRound },
-  { path: "cvs", label: "My CVs", icon: FileText },
+  { path: "dashboard", label: messages.navigation.overview, icon: LayoutDashboard },
+  { path: "recommended", label: messages.navigation.recommendedJobs, icon: Sparkles },
+  { path: "jobs", label: messages.navigation.exploreJobs, icon: Search },
+  { path: "favorites", label: messages.navigation.savedJobs, icon: Bookmark },
+  { path: "applications", label: messages.navigation.myApplications, icon: BriefcaseBusiness },
+  { path: "interviews", label: messages.navigation.interviews, icon: CalendarDays },
+  { path: "profile", label: messages.navigation.myProfile, icon: UserRound },
+  { path: "cvs", label: messages.navigation.myCvs, icon: FileText },
 ];
 const recruiterNav = [
-  { path: "dashboard", label: "Overview", icon: LayoutDashboard },
-  { path: "jobs", label: "Company jobs", icon: BriefcaseBusiness },
-  { path: "applications", label: "Application pipeline", icon: Users },
-  { path: "interviews", label: "Interviews", icon: CalendarDays },
-  { path: "company", label: "Company profile", icon: Building2 },
+  { path: "dashboard", label: messages.navigation.overview, icon: LayoutDashboard },
+  { path: "jobs", label: messages.navigation.companyJobs, icon: BriefcaseBusiness },
+  { path: "applications", label: messages.navigation.applicationPipeline, icon: Users },
+  { path: "interviews", label: messages.navigation.interviews, icon: CalendarDays },
+  { path: "company", label: messages.navigation.companyProfile, icon: Building2 },
 ];
 const adminNav = [
-  { path: "dashboard", label: "Overview", icon: LayoutDashboard },
-  { path: "users", label: "User management", icon: Users },
-  { path: "companies", label: "Company verification", icon: Building2 },
-  { path: "jobs", label: "Job moderation", icon: ShieldCheck },
+  { path: "dashboard", label: messages.navigation.overview, icon: LayoutDashboard },
+  { path: "users", label: messages.navigation.userManagement, icon: Users },
+  { path: "companies", label: messages.navigation.companyVerification, icon: Building2 },
+  { path: "jobs", label: messages.navigation.jobModeration, icon: ShieldCheck },
 ];
 function Shell({ role, children }: { role: Role; children: ReactNode }) {
   const { profile } = useDemo();
   const { session } = useAuth();
   const location = useLocation();
-  const [state, setState] = useState("Ready");
+  const [state, setState] = useState<DashboardPreviewState>("Ready");
   const [drawer, setDrawer] = useState(false);
   const drawerRef = useRef<HTMLDialogElement>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
@@ -96,10 +101,10 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
       : role === "admin"
         ? adminNav
         : role === "company-admin"
-          ? [
+          ? session?.permissions.includes("MANAGE_MEMBERS") ? [
               ...recruiterNav,
-              { path: "members", label: "Recruiting team", icon: Users },
-            ]
+              { path: "members", label: messages.navigation.recruitingTeam, icon: Users },
+            ] : recruiterNav
           : recruiterNav;
   useEffect(() => {
     setDrawer(false);
@@ -119,22 +124,39 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
     : role === "candidate"
       ? profile.name
       : "RecruitAI user";
+  const dashboardPreview =
+    role !== "admin" && /\/dashboard\/?$/.test(location.pathname);
+  const previewStates: DashboardPreviewState[] = dashboardPreview
+    ? [
+        "Ready",
+        "Loading",
+        "Empty",
+        "Partial data",
+        "AI unavailable",
+        "Error",
+      ]
+    : ["Ready", "Loading", "Empty", "Error"];
   const navigation = (
     <>
-      <Link className="brand" to={`/${role}/dashboard`}>
+      <Link
+        className="brand"
+        to={`/${role}/dashboard`}
+        aria-label={messages.shell.brand}
+      >
         <span className="brand-mark">
           <Sparkles size={21} />
         </span>
-        Recruit<span>AI</span>
+        {messages.shell.brand.slice(0, -2)}
+        <span>{messages.shell.brand.slice(-2)}</span>
       </Link>
       <div className="workspace-label">
         {role === "candidate"
-          ? "YOUR NEXT CHAPTER"
+          ? messages.shell.candidateWorkspace
           : role === "admin"
-            ? "PLATFORM WORKSPACE"
-            : "ATLAS TECHNOLOGIES"}
+            ? messages.shell.adminWorkspace
+            : messages.shell.recruiterWorkspace}
       </div>
-      <nav aria-label="Main navigation">
+      <nav aria-label={messages.shell.mainNavigation}>
         {nav.map((item, i) => (
           <NavLink
             className={i === 6 ? "nav-section" : ""}
@@ -154,27 +176,27 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
           <span className="mini-spark">
             <Sparkles size={18} />
           </span>
-          <h4>A little clarity goes a long way.</h4>
+          <h4>{messages.shell.clarityTitle}</h4>
           <p>
             {role === "candidate"
-              ? "Your next opportunity starts with your story."
-              : "Make space for people with potential."}
+              ? messages.shell.candidateTip
+              : messages.shell.recruiterTip}
           </p>
           <Link
             className="text-link"
             to={`/${role}/${role === "candidate" ? "cvs/upload" : role === "admin" ? "companies" : "jobs/new"}`}
           >
             {role === "candidate"
-              ? "Update your CV"
+              ? messages.shell.updateCv
               : role === "admin"
-                ? "Review companies"
-                : "Create an opportunity"}{" "}
+                ? messages.shell.reviewCompanies
+                : messages.shell.createOpportunity}{" "}
             →
           </Link>
         </div>
         <NavLink to={`/${role}/settings`}>
           <Settings size={18} />
-          Account settings
+          {messages.shell.accountSettings}
         </NavLink>
         <Link className="account" to={`/${role}/settings`}>
           <span className="avatar">
@@ -196,11 +218,11 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
   return (
     <>
       <a className="skip-link" href="#main">
-        Skip to content
+        {messages.shell.skipToContent}
       </a>
       <aside className="sidebar">{navigation}</aside>
       <dialog
-        aria-label="Workspace navigation"
+        aria-label={messages.shell.workspaceNavigation}
         className="mobile-drawer"
         ref={drawerRef}
         onCancel={(e) => {
@@ -211,7 +233,7 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
         <Button
           variant="ghost"
           onClick={() => setDrawer(false)}
-          aria-label="Close navigation"
+          aria-label={messages.shell.closeNavigation}
         >
           <X size={22} />
         </Button>
@@ -222,36 +244,36 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
           <button
             ref={menuRef}
             className="icon-button menu-toggle"
-            aria-label="Open navigation"
+            aria-label={messages.shell.openNavigation}
             aria-expanded={drawer}
             onClick={() => setDrawer(true)}
           >
             <Menu size={22} />
           </button>
           <div className="breadcrumb">
-            <span>{roles[role]} workspace</span>
+            <span>{formatMessage(messages.shell.workspace, { role: roles[role] })}</span>
             <span>/</span>
             <strong>
               {nav.find((n) => location.pathname.includes(`/${n.path}`))
-                ?.label ?? "Account"}
+                ?.label ?? messages.common.account}
             </strong>
           </div>
           <div className="top-actions">
             <span className="demo-label">
               <span />
-              Visual prototype
+              {messages.shell.visualPrototype}
             </span>
             <Link
               className="icon-button notification-button"
               to={`/${role}/notifications`}
-              aria-label="Notifications"
+              aria-label={messages.shell.notifications}
             >
               <Bell size={21} />
             </Link>
             <Link
               className="avatar header-avatar"
               to={`/${role}/settings`}
-              aria-label="Account settings"
+              aria-label={messages.shell.accountSettings}
             >
               {identity
                 .split(" ")
@@ -263,12 +285,16 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
         </header>
         <main id="main" tabIndex={-1}>
           <div className="page-content">
-            {state === "Ready" ? (
-              children
+            {state === "Ready" ||
+            (dashboardPreview &&
+              ["Empty", "Partial data", "AI unavailable"].includes(state)) ? (
+              <DashboardPreviewProvider state={state}>
+                {children}
+              </DashboardPreviewProvider>
             ) : state === "Loading" ? (
               <div
                 role="status"
-                aria-label="Loading preview"
+                aria-label={messages.shell.loadingPreview}
                 className="skeleton-layout"
               >
                 <div className="skeleton title" />
@@ -278,43 +304,44 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
                     <div className="skeleton stat" key={i} />
                   ))}
                 </div>
-                <p>Loading sample content…</p>
+                <p>{messages.shell.loadingSample}</p>
               </div>
             ) : state === "Empty" ? (
               <Card>
                 <Empty
-                  title="Nothing here just yet"
-                  description="This is a first-use preview. Return to the sample data to explore this screen."
+                  title={messages.shell.emptyPreviewTitle}
+                  description={messages.shell.emptyPreviewDescription}
                   action={
                     <Button onClick={() => setState("Ready")}>
-                      Show sample data
+                      {messages.shell.showSampleData}
                     </Button>
                   }
                 />
               </Card>
             ) : (
               <Notice danger>
-                Sample content is temporarily unavailable. Your demo changes are
-                still here.{" "}
+                {messages.shell.previewUnavailable}{" "}
                 <Button variant="secondary" onClick={() => setState("Ready")}>
-                  Retry
+                  {messages.common.retry}
                 </Button>
               </Notice>
             )}
             <footer className="page-footer">
-              <span>Made for your next chapter.</span>
+              <span>{messages.shell.footer}</span>
               <label>
-                Preview screen state
+                {messages.shell.previewState}
                 <select
                   value={state}
-                  onChange={(e) => setState(e.target.value)}
+                  onChange={(e) =>
+                    setState(e.target.value as DashboardPreviewState)
+                  }
                 >
-                  {["Ready", "Loading", "Empty", "Error"].map((s) => (
+                  {previewStates.map((s) => (
                     <option key={s}>{s}</option>
                   ))}
                 </select>
               </label>
-              <span>Demo data · Resets on refresh</span>
+              <span>{messages.shell.demoReset}</span>
             </footer>
           </div>
         </main>
@@ -374,9 +401,24 @@ function RoleRoutes({ role }: { role: Role }) {
             <Route path="company" element={<Company role={role} />} />
             <Route
               path="company/new"
-              element={<Company role={role} create />}
+              element={
+                role === "company-admin" ? (
+                  <Company role={role} create />
+                ) : (
+                  <Navigate to={`/${role}/company`} replace />
+                )
+              }
             />
-            <Route path="company/edit" element={<Company role={role} edit />} />
+            <Route
+              path="company/edit"
+              element={
+                role === "company-admin" ? (
+                  <Company role={role} edit />
+                ) : (
+                  <Navigate to={`/${role}/company`} replace />
+                )
+              }
+            />
             <Route path="jobs" element={<ManagedJobs role={role} />} />
             <Route path="jobs/new" element={<JobEditor role={role} />} />
             <Route path="jobs/:id/edit" element={<JobEditor role={role} />} />
@@ -421,11 +463,11 @@ function RoleRoutes({ role }: { role: Role }) {
           path="*"
           element={
             <Empty
-              title="This page is unavailable"
-              description="Return to your workspace to keep exploring."
+              title={messages.shell.inaccessibleTitle}
+              description={messages.shell.inaccessibleDescription}
               action={
                 <ActionLink to={`/${role}/dashboard`}>
-                  Back to overview
+                  {messages.common.backToOverview}
                 </ActionLink>
               }
             />
@@ -444,7 +486,7 @@ function AppRoutes() {
   if (restoring)
     return (
       <main className="standalone" role="status">
-        Restoring your session…
+        {messages.shell.restoringSession}
       </main>
     );
   return (
@@ -489,10 +531,10 @@ function AppRoutes() {
         element={
           <div className="standalone">
             <Empty
-              title="Page not found"
+              title={messages.shell.pageNotFound}
               action={
                 <ActionLink to="/candidate/dashboard">
-                  Open prototype
+                  {messages.shell.openPrototype}
                 </ActionLink>
               }
             />
@@ -514,7 +556,7 @@ function RequireSession({
   if (restoring)
     return (
       <main className="standalone" role="status">
-        Restoring your session…
+        {messages.shell.restoringSession}
       </main>
     );
   if (!session || !session.user.enabled) {
@@ -536,17 +578,27 @@ function RequireSession({
         replace
       />
     );
-  const companyAdminOnly =
-    /^\/recruiter\/(company\/(new|edit)|members(?:\/.*)?)\/?$/.test(
-      location.pathname,
-    );
-  if (authenticatedRole !== role || companyAdminOnly) {
+  const permissions = new Set(session.permissions);
+  const companyCreate = /^\/company-admin\/company\/new\/?$/.test(location.pathname);
+  const companyEdit = /^\/(?:recruiter|company-admin)\/company\/edit\/?$/.test(location.pathname);
+  const companyProfile = /^\/(?:recruiter|company-admin)\/company\/?$/.test(location.pathname);
+  const memberManagement = /^\/company-admin\/members(?:\/.*)?\/?$/.test(location.pathname);
+  const recruiterAdminPath = /^\/recruiter\/(company\/(new|edit)|members(?:\/.*)?)\/?$/.test(location.pathname);
+  if (authenticatedRole === "company-admin" && session.setupRequired && companyProfile) {
+    return <Navigate to="/company-admin/company/new" replace />;
+  }
+  const companyPermissionDenied =
+    (companyCreate && (!session.setupRequired || !permissions.has("CREATE_COMPANY"))) ||
+    (companyEdit && !permissions.has("EDIT_COMPANY")) ||
+    (memberManagement && !permissions.has("MANAGE_MEMBERS")) ||
+    (companyProfile && (!session.membership || !session.membership.active));
+  if (authenticatedRole !== role || recruiterAdminPath || companyPermissionDenied) {
     return (
       <main className="standalone">
-        <h1 tabIndex={-1}>Access denied</h1>
-        <Notice danger>This page is not available for your account.</Notice>
+        <h1 tabIndex={-1}>{messages.shell.accessDenied}</h1>
+        <Notice danger>{messages.shell.accountUnavailable}</Notice>
         <ActionLink to={`/${authenticatedRole}/dashboard`}>
-          Back to overview
+          {messages.common.backToOverview}
         </ActionLink>
       </main>
     );
@@ -560,7 +612,7 @@ function Toast() {
       <span>{toast}</span>
       <Button
         variant="ghost"
-        aria-label="Dismiss notification"
+        aria-label={messages.common.dismissNotification}
         onClick={() => setToast("")}
       >
         <X size={16} />

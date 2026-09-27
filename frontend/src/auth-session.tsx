@@ -25,6 +25,7 @@ type AuthContextValue = {
   expired: boolean;
   login: (email: string, password: string) => Promise<SessionView>;
   logout: () => Promise<void>;
+  refreshSession: () => Promise<SessionView>;
   clearSession: () => void;
 };
 
@@ -112,6 +113,12 @@ export function AuthProvider({
             clearSession();
             setExpired(false);
           }
+        },
+        refreshSession: async () => {
+          const refreshed = await authApi.me();
+          authenticated.current = true;
+          setSession(refreshed);
+          return refreshed;
         },
         clearSession,
       }}

@@ -1,10 +1,44 @@
-import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import App from "../src/App";
 import { isRole } from "../src/auth";
-import { sessionFor } from "./auth-fixtures";
+import { authConfig, sessionFor } from "./auth-fixtures";
+import {
+  candidateDashboardFixture,
+  companyDashboardFixture,
+} from "./dashboard-fixtures";
+
+function json(body: unknown, status = 200) {
+  return Promise.resolve(new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  }));
+}
+
+beforeEach(() => {
+  let companyRejected = false;
+  vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input), "https://test.invalid");
+    if (url.pathname === "/api/v1/auth/config") return json(authConfig);
+    if (url.pathname === "/api/v1/auth/csrf") return json({ token: "csrf", headerName: "X-CSRF-TOKEN" });
+    if (url.pathname === "/api/v1/candidates/me/dashboard") return json(candidateDashboardFixture);
+    if (/\/api\/v1\/companies\/[^/]+\/dashboard$/.test(url.pathname)) return json(companyDashboardFixture);
+    if (url.pathname === "/api/v1/admin/dashboard") return json({ asOf: "2026-09-20T00:00:00Z", users: { total: 1, enabled: 1, disabled: 0, byRole: {} }, companies: { total: 1, byVerification: { PENDING: 1, VERIFIED: 0, REJECTED: 0 } }, jobs: { total: 1, byStatus: { DRAFT: 0, PUBLISHED: 1, CLOSED: 0, ARCHIVED: 0 } }, applications: { total: 1, byStatus: {} }, unreadNotificationCount: 0 });
+    if (url.pathname === "/api/v1/admin/users") return json({ items: [], page: 0, size: 3, totalElements: 0, totalPages: 0 });
+    if (url.pathname === "/api/v1/admin/users/1") return json({ id: "1", firstName: "Amine", lastName: "Bennani", email: "amine@example.com", role: "CANDIDATE", enabled: true, emailVerified: true, version: 0, createdAt: "2026-09-01T00:00:00Z", updatedAt: "2026-09-01T00:00:00Z", membership: null, canChangeEnabled: true });
+    if (url.pathname === "/api/v1/admin/companies") return json({ items: [], page: 0, size: 3, totalElements: 0, totalPages: 0 });
+    if (url.pathname === "/api/v1/admin/companies/1" || url.pathname === "/api/v1/admin/companies/1/verification") {
+      if (init?.method === "PATCH") companyRejected = true;
+      const rejected = companyRejected;
+      return json({ id: "1", name: "Atlas Technologies", description: "A software company.", industry: "Software", website: "https://example.com", city: "Casablanca", country: "Morocco", logoUrl: null, version: rejected ? 1 : 0, verificationStatus: rejected ? "REJECTED" : "PENDING", verificationReason: rejected ? "Policy review" : null, verifiedAt: null, createdAt: "2026-09-01T00:00:00Z", updatedAt: "2026-09-01T00:00:00Z", memberCount: 1, jobCount: 1, allowedDecisions: rejected ? ["VERIFIED"] : ["VERIFIED", "REJECTED"] });
+    }
+    if (url.pathname === "/api/v1/admin/jobs") return json({ items: [], page: 0, size: 3, totalElements: 0, totalPages: 0 });
+    if (url.pathname === "/api/v1/admin/jobs/1") return json({ id: "1", title: "Backend Java Developer", company: { id: "1", name: "Atlas Technologies", logoUrl: null }, city: "Casablanca", country: "Morocco", workMode: "HYBRID", contractType: "FULL_TIME", minimumExperienceYears: 2, status: "PUBLISHED", applicationDeadline: null, publishedAt: "2026-09-01T00:00:00Z", eligibility: { canApply: false, reasonCode: "CANDIDATE_REQUIRED" }, favorite: null, description: "An opportunity.", educationLevel: "BACHELOR", skills: [], languages: [], currentApplication: null, version: 0, createdAt: "2026-09-01T00:00:00Z", updatedAt: "2026-09-01T00:00:00Z", companyVerification: "VERIFIED", moderation: { lastAction: null, reason: null, actedAt: null }, allowedActions: ["CLOSE", "ARCHIVE"] });
+    return json({ status: 503, code: "SERVICE_UNAVAILABLE", detail: "Service unavailable." }, 503);
+  }));
+});
 
 function open(path = "/candidate/dashboard") {
   const role = path.split("/")[1];
@@ -82,122 +116,47 @@ const paths = [
   ].map((path) => `/admin/${path}`),
 ];
 describe("screen inventory", () => {
-  it.each(paths)("renders %s with a meaningful heading", (path) => {
+  it.each(paths)("renders %s with a meaningful heading", async (path) => {
     open(path);
-    expect(screen.getAllByRole("heading", { level: 1 }).length).toBeGreaterThan(
+    expect((await screen.findAllByRole("heading", { level: 1 })).length).toBeGreaterThan(
       0,
     );
     expect(
       screen.queryByText("This page is unavailable"),
     ).not.toBeInTheDocument();
-  });
-  it("handles unknown and missing records safely", () => {
-    open("/candidate/jobs/missing");
-    expect(screen.getByText("Job unavailable")).toBeVisible();
+    document
+      .querySelectorAll<HTMLElement>(
+        'button, a[href], input:not([type="hidden"]), select, textarea',
+      )
+      .forEach((control) => expect(control).toHaveAccessibleName());
+    document
+      .querySelectorAll<HTMLElement>('[tabindex="0"]')
+      .forEach((region) => expect(region).toHaveAccessibleName());
+    const ids = [...document.querySelectorAll<HTMLElement>("[id]")].map(
+      (element) => element.id,
+    );
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });
 describe("candidate prototype journeys", () => {
-  it("navigates to matches and saves a job across screens", async () => {
+  it("navigates between recommendations and saved jobs", async () => {
     const user = userEvent.setup();
     open();
-    await user.click(screen.getByRole("link", { name: "Explore my matches" }));
+    await user.click(await screen.findByRole("link", { name: "Explore my matches" }));
     expect(
       screen.getByRole("heading", { name: "Recommended for you" }),
     ).toBeVisible();
-    await user.click(
-      screen.getByRole("button", { name: "Save Full Stack Developer" }),
-    );
     await user.click(screen.getAllByRole("link", { name: "Saved jobs" })[0]);
-    expect(
-      screen.getByRole("heading", { name: "Full Stack Developer" }),
-    ).toBeVisible();
-  });
-  it("filters jobs and recovers from an empty search", async () => {
-    const user = userEvent.setup();
-    open("/candidate/jobs");
-    await user.type(
-      screen.getByRole("textbox", {
-        name: "Search job title, company, or skill",
-      }),
-      "no-such-role",
-    );
-    expect(screen.getByText("No results found")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(
       screen.getByRole("heading", { name: "Backend Java Developer" }),
     ).toBeVisible();
   });
-  it("submits a sample application and confirms withdrawal", async () => {
-    const user = userEvent.setup();
-    open("/candidate/jobs/3/apply");
-    await user.click(
-      screen.getByRole("button", { name: "Submit demo application" }),
-    );
-    expect(
-      await screen.findByRole("heading", { name: "Python Data Analyst" }),
-    ).toBeVisible();
-    await user.click(
-      screen.getByRole("button", { name: "Withdraw application" }),
-    );
-    const dialog = screen.getByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    await user.click(
-      screen.getByRole("button", { name: "Withdraw application" }),
-    );
-    await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Withdraw application",
-      }),
-    );
-    expect(screen.getAllByText("Withdrawn").length).toBeGreaterThan(0);
-  });
-  it("validates a local CV then displays all analysis states", async () => {
-    const user = userEvent.setup({ applyAccept: false });
+  it("keeps upload unavailable when its server policy cannot be loaded", async () => {
     open("/candidate/cvs/upload");
-    const input = screen.getByLabelText("Choose CV file");
-    await user.upload(input, new File(["bad"], "resume.exe"));
-    expect(screen.getByRole("alert")).toHaveTextContent("PDF or DOCX");
-    await user.upload(
-      input,
-      new File(["sample"], "resume.pdf", { type: "application/pdf" }),
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Upload requirements could not be loaded",
     );
-    await user.click(
-      screen.getByRole("button", { name: "Continue to analysis" }),
-    );
-    expect(
-      await screen.findByRole("heading", { name: "resume.pdf" }),
-    ).toBeVisible();
-    await user.selectOptions(
-      screen.getByLabelText("Preview analysis state"),
-      "Failed",
-    );
-    expect(screen.getByRole("alert")).toHaveTextContent("couldn’t complete");
-    await user.click(screen.getByRole("button", { name: "Retry analysis" }));
-    expect(
-      screen.getByText("Processing", { selector: ".badge" }),
-    ).toBeVisible();
-    await user.selectOptions(
-      screen.getByLabelText("Preview analysis state"),
-      "Completed",
-    );
-    await user.click(
-      screen.getByRole("link", { name: "Review extracted details" }),
-    );
-    expect(
-      screen.getByRole("heading", { name: "Review your CV analysis" }),
-    ).toBeVisible();
-  });
-  it("preserves profile edits during navigation", async () => {
-    const user = userEvent.setup();
-    open("/candidate/profile/edit");
-    await user.clear(screen.getByLabelText("Professional headline"));
-    await user.type(
-      screen.getByLabelText("Professional headline"),
-      "Senior Java Developer",
-    );
-    await user.click(screen.getByRole("button", { name: "Save profile" }));
-    expect(await screen.findByText("Senior Java Developer")).toBeVisible();
+    expect(screen.getByLabelText("Choose CV file")).toBeDisabled();
   });
   it("validates required fields and password confirmation", async () => {
     const user = userEvent.setup();
@@ -228,43 +187,6 @@ describe("role flows and feedback", () => {
     open("/company-admin/dashboard");
     expect(screen.getByRole("link", { name: "Recruiting team" })).toBeVisible();
   });
-  it("updates a recruiter status and keeps notes out of candidate views", async () => {
-    const user = userEvent.setup();
-    const recruiter = open("/recruiter/applications/1");
-    expect(
-      screen.getByRole("heading", { name: "Private recruiter notes" }),
-    ).toBeVisible();
-    await user.selectOptions(
-      screen.getByLabelText("Preview status"),
-      "Accepted",
-    );
-    await user.click(screen.getByRole("button", { name: "Update status" }));
-    await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Confirm status",
-      }),
-    );
-    recruiter.unmount();
-    open("/candidate/applications/1");
-    expect(
-      screen.queryByText("Private recruiter notes"),
-    ).not.toBeInTheDocument();
-  });
-  it("schedules and opens a sample interview", async () => {
-    const user = userEvent.setup();
-    open("/recruiter/applications/1/schedule");
-    await user.click(
-      screen.getByRole("button", { name: "Schedule demo interview" }),
-    );
-    expect(
-      await screen.findByRole("heading", {
-        name: "A conversation about what’s next",
-      }),
-    ).toBeVisible();
-    expect(
-      screen.getByText("Demo meeting room", { exact: false }),
-    ).toBeVisible();
-  });
   it("marks notifications read and shows the unread empty state", async () => {
     const user = userEvent.setup();
     open("/candidate/notifications");
@@ -286,15 +208,61 @@ describe("role flows and feedback", () => {
       screen.getByRole("heading", { name: /A new chapter/ }),
     ).toBeVisible();
   });
+  it("summarizes candidate CV, recommendation, application, and interview activity", async () => {
+    open();
+    expect(await screen.findByRole("link", { name: /Analyzed CVs 2/ })).toBeVisible();
+    expect(
+      within(screen.getByRole("main")).getByRole("link", {
+        name: /Recommended jobs 3/,
+      }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: /Active applications 3/ })).toBeVisible();
+    expect(screen.getByRole("link", { name: /Upcoming interview 1/ })).toBeVisible();
+    expect(screen.getByText("Your profile, at a glance")).toBeVisible();
+  });
+  it("keeps candidate non-AI actions available when matching is unavailable", async () => {
+    const user = userEvent.setup();
+    open();
+    await screen.findByRole("link", { name: /Analyzed CVs 2/ });
+    await user.selectOptions(
+      screen.getByLabelText("Preview screen state"),
+      "AI unavailable",
+    );
+    expect(screen.getByText(/AI-assisted recommendations are temporarily unavailable/)).toBeVisible();
+    expect(
+      within(screen.getByRole("main"))
+        .getAllByRole("link", { name: "Explore jobs" })
+        .every((link) => link.getAttribute("href") === "/candidate/jobs"),
+    ).toBe(true);
+    expect(screen.getByRole("link", { name: /Analyzed CVs 2/ })).toBeVisible();
+    expect(screen.getByText("Your application journey")).toBeVisible();
+  });
+  it("summarizes recruiter notifications and preserves other summaries during partial data", async () => {
+    const user = userEvent.setup();
+    open("/recruiter/dashboard");
+    expect(await screen.findByRole("link", { name: /Unread notifications 2/ })).toBeVisible();
+    await user.selectOptions(
+      screen.getByLabelText("Preview screen state"),
+      "Partial data",
+    );
+    expect(screen.getByText(/Recent application activity could not be loaded/)).toBeVisible();
+    expect(screen.getByRole("link", { name: /Open opportunities 1/ })).toBeVisible();
+    expect(screen.getByRole("link", { name: /Upcoming interviews 1/ })).toBeVisible();
+  });
   it("confirms an admin decision", async () => {
     const user = userEvent.setup();
     open("/admin/companies/1");
-    await user.click(screen.getByRole("button", { name: "Reject company" }));
+    await user.click(await screen.findByRole("button", { name: "Reject company" }));
+    await user.type(within(screen.getByRole("dialog")).getByLabelText(/Reason/), "Policy review");
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", {
         name: "Confirm change",
       }),
     );
-    expect(screen.getByText("Rejected", { selector: ".badge" })).toBeVisible();
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(
+      "/api/v1/admin/companies/1/verification",
+      expect.objectContaining({ method: "PATCH" }),
+    ));
+    expect(await screen.findByText("Rejected", { selector: ".badge" })).toBeVisible();
   });
 });

@@ -1,2 +1,2 @@
-/** Job requirements, lifecycle, and favorites. Feature implementation is intentionally deferred. */
+/** Job requirements, publication lifecycle, and public/company discovery. */
 package com.recruitai.job;

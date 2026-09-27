@@ -1,2 +1,2 @@
-/** Applications, status history, and private notes. Feature implementation is intentionally deferred. */
+/** Application lifecycle, private recruiter notes, and exported application events/access contracts. */
 package com.recruitai.application;

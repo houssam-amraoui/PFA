@@ -47,10 +47,14 @@ class PostgresFoundationIT {
     @Test
     void migratesEmptyPostgresAndValidatesIdentityAndAuthTables() {
         flyway.validate();
-        assertThat(flyway.info().applied()).hasSize(2);
+        assertThat(flyway.info().applied()).hasSizeGreaterThanOrEqualTo(7);
         assertThat(jdbc.queryForObject("select count(*) from pg_extension where extname='vector'", Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForList("select tablename from pg_tables where schemaname='public'", String.class))
-                .contains("flyway_schema_history", "users", "auth_sessions", "refresh_tokens", "account_tokens");
+                .contains("flyway_schema_history", "users", "auth_sessions", "refresh_tokens", "account_tokens",
+                        "candidate_profiles", "skills", "candidate_skills", "languages", "candidate_languages",
+                        "experiences", "education", "certifications", "candidate_preferred_titles",
+                        "candidate_preferred_locations", "candidate_preferred_work_modes",
+                        "candidate_preferred_contract_types", "jobs", "job_skills", "job_languages");
         assertThat(vectors.dimensions()).isEqualTo(3);
     }
 
@@ -76,10 +80,12 @@ class PostgresFoundationIT {
     }
 
     @Test
-    void healthIsPublicButBusinessRoutesAreNot() throws Exception {
+    void healthAndPublicJobDiscoveryArePublicButManagedRoutesAreNot() throws Exception {
         mvc.perform(get("/actuator/health/readiness"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"))
                 .andExpect(jsonPath("$.components").doesNotExist());
-        mvc.perform(get("/api/v1/jobs")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/jobs")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/companies/00000000-0000-0000-0000-000000000001/jobs"))
+                .andExpect(status().isUnauthorized());
     }
 }

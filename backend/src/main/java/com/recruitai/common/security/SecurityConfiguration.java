@@ -18,11 +18,11 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.savedrequest.NullRequestCache;
+import org.springframework.security.web.session.SessionManagementFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.DefaultCorsProcessor;
@@ -56,8 +56,8 @@ public class SecurityConfiguration {
             }
         });
         if (bearerAuthenticator.isPresent()) {
-            http.addFilterBefore(new BearerAuthenticationFilter(bearerAuthenticator.get(), problems),
-                    UsernamePasswordAuthenticationFilter.class);
+            http.addFilterAfter(new BearerAuthenticationFilter(bearerAuthenticator.get(), problems),
+                    SessionManagementFilter.class);
         }
         return http
                 .addFilterBefore(corsFilter, CsrfFilter.class)
@@ -71,10 +71,13 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/liveness",
                                 "/actuator/health/readiness").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/config", "/api/v1/auth/csrf").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/companies/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/jobs", "/api/v1/jobs/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
                                 "/api/v1/auth/refresh", "/api/v1/auth/logout", "/api/v1/auth/forgot-password",
                                 "/api/v1/auth/reset-password", "/api/v1/auth/verify-email",
-                                "/api/v1/auth/resend-verification").permitAll()
+                                "/api/v1/auth/resend-verification", "/api/v1/auth/accept-invitation").permitAll()
+                        .requestMatchers("/api/v1/candidates/**").hasRole("CANDIDATE")
                         .anyRequest().authenticated())
                 .exceptionHandling(config -> config
                         .authenticationEntryPoint((request, response, exception) -> problems.write(

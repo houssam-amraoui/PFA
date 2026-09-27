@@ -10,6 +10,7 @@ import { ArrowRight, Check, Info, Search, X } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { formatMessage, messages } from "./messages";
 
 export function Button({
   variant = "primary",
@@ -91,7 +92,7 @@ export function PageHeader({
 export function SectionHeading({
   title,
   to,
-  label = "View all",
+  label = messages.common.viewAll,
 }: {
   title: string;
   to?: string;
@@ -121,14 +122,14 @@ export function Notice({
       className={`notice ${danger ? "error" : ""}`}
       role={danger ? "alert" : "status"}
     >
-      <Info size={18} />
-      <div>{children}</div>
+      <Info size={18} aria-hidden="true" />
+      <div className="notice-body">{children}</div>
     </div>
   );
 }
 export function Empty({
-  title = "No results found",
-  description = "Try a different search or clear your filters.",
+  title = messages.common.noResultsTitle,
+  description = messages.common.noResultsDescription,
   action,
 }: {
   title?: string;
@@ -152,10 +153,10 @@ export function Score({ value }: { value: number }) {
       <span>{value}%</span>
       <small>
         {value >= 80
-          ? "High match"
+          ? messages.score.high
           : value >= 50
-            ? "Moderate match"
-            : "Low match"}
+            ? messages.score.moderate
+            : messages.score.low}
       </small>
     </span>
   );
@@ -182,13 +183,15 @@ export function Modal({
   children,
   onClose,
   onConfirm,
-  confirm = "Confirm change",
+  confirm = messages.common.confirmChange,
+  confirmVariant = "danger",
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: () => void | boolean | Promise<void | boolean>;
   confirm?: string;
+  confirmVariant?: "primary" | "danger";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -212,20 +215,23 @@ export function Modal({
     >
       <div className="section-heading">
         <h2 id={id}>{title}</h2>
-        <Button variant="ghost" onClick={onClose} aria-label="Close dialog">
+        <Button
+          variant="ghost"
+          onClick={onClose}
+          aria-label={messages.common.closeDialog}
+        >
           <X size={20} />
         </Button>
       </div>
-      <p>{children}</p>
+      <div>{children}</div>
       <div className="actions">
         <Button variant="secondary" onClick={onClose}>
-          Cancel
+          {messages.common.cancel}
         </Button>
         <Button
-          variant="danger"
+          variant={confirmVariant}
           onClick={() => {
-            onConfirm();
-            onClose();
+            if (onConfirm() !== false) onClose();
           }}
         >
           {confirm}
@@ -244,14 +250,18 @@ export type Field = {
   help?: string;
   rule?: z.ZodType<string>;
   autoComplete?: string;
+  readOnly?: boolean;
 };
 export function EditorForm({
   fields,
-  submit = "Save changes",
+  submit = messages.common.saveChanges,
   onSave,
   cancelTo,
   footer,
   validate,
+  submissionError,
+  fieldErrors,
+  submitting = false,
 }: {
   fields: Field[];
   submit?: string;
@@ -259,17 +269,24 @@ export function EditorForm({
   cancelTo: string;
   footer?: ReactNode;
   validate?: (values: Record<string, string>, ctx: z.RefinementCtx) => void;
+  submissionError?: string;
+  fieldErrors?: Record<string, string>;
+  submitting?: boolean;
 }) {
   const schema = z
     .object(
       Object.fromEntries(
         fields.map((f) => {
           let rule = z.string();
-          if (f.required) rule = rule.min(1, `${f.label} is required.`);
+          if (f.required)
+            rule = rule.min(
+              1,
+              formatMessage(messages.validation.required, { label: f.label }),
+            );
           if (f.type === "email")
-            rule = rule.email("Enter a valid email address.");
+            rule = rule.email(messages.validation.email);
           if (f.type === "password")
-            rule = rule.min(8, "Use at least 8 characters.");
+            rule = rule.min(8, messages.validation.minPassword);
           return [f.name, f.rule ?? rule];
         }),
       ),
@@ -283,19 +300,25 @@ export function EditorForm({
         ctx.addIssue({
           code: "custom",
           path: ["confirmPassword"],
-          message: "Passwords must match.",
+          message: messages.validation.passwordMatch,
         });
     });
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
+    setError,
   } = useForm<Record<string, string>>({
     resolver: zodResolver(schema),
     defaultValues: Object.fromEntries(
       fields.map((f) => [f.name, f.value ?? ""]),
     ),
   });
+  useEffect(() => {
+    Object.entries(fieldErrors ?? {}).forEach(([field, message]) => {
+      setError(field, { type: "server", message });
+    });
+  }, [fieldErrors, setError]);
   const id = useId();
   return (
     <form
@@ -304,10 +327,11 @@ export function EditorForm({
       aria-busy={isSubmitting}
       noValidate
     >
-      <p className="caption">Fields marked * are required.</p>
+      <p className="caption">{messages.common.fieldsRequired}</p>
+      {submissionError && <Notice danger>{submissionError}</Notice>}
       {Object.keys(errors).length > 0 && (
         <Notice danger>
-          Please correct the highlighted fields. Your changes are still here.
+          {messages.validation.correctFields}
         </Notice>
       )}
       <div className="form-grid">
@@ -327,7 +351,7 @@ export function EditorForm({
                 aria-invalid={!!errors[f.name]}
                 aria-describedby={`${id}-${f.name}-help`}
               >
-                <option value="">Select an option</option>
+                <option value="">{messages.common.selectOption}</option>
                 {f.options.map((o) => (
                   <option key={o}>{o}</option>
                 ))}
@@ -351,6 +375,7 @@ export function EditorForm({
                   f.autoComplete ??
                   (f.type === "password" ? "new-password" : undefined)
                 }
+                readOnly={f.readOnly}
               />
             )}
             <small
@@ -365,21 +390,23 @@ export function EditorForm({
       {footer}
       <div className="form-actions">
         <ActionLink secondary to={cancelTo}>
-          Cancel
+          {messages.common.cancel}
         </ActionLink>
-        <Button type="submit" disabled={isSubmitting}>
+        <Button type="submit" disabled={isSubmitting || submitting}>
           {submit}
           <ArrowRight size={16} />
         </Button>
       </div>
-      {isSubmitting && <p role="status">Please wait…</p>}
+      {(isSubmitting || submitting) && (
+        <p role="status">{messages.common.loading}</p>
+      )}
     </form>
   );
 }
 export function SearchInput({
   value,
   onChange,
-  placeholder = "Search…",
+  placeholder = messages.common.search,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -412,8 +439,12 @@ export function Pagination({
     <div className="pagination">
       <span>
         {total
-          ? `${(page - 1) * size + 1}–${Math.min(page * size, total)} of ${total}`
-          : "0 results"}
+          ? formatMessage(messages.common.resultsRange, {
+              first: (page - 1) * size + 1,
+              last: Math.min(page * size, total),
+              total,
+            })
+          : messages.common.resultsEmpty}
       </span>
       <div className="actions">
         <Button
@@ -421,15 +452,17 @@ export function Pagination({
           disabled={page === 1}
           onClick={() => onChange(page - 1)}
         >
-          Previous
+          {messages.common.previous}
         </Button>
-        <span aria-live="polite">Page {page}</span>
+        <span aria-live="polite">
+          {formatMessage(messages.common.page, { page })}
+        </span>
         <Button
           variant="secondary"
           disabled={page * size >= total}
           onClick={() => onChange(page + 1)}
         >
-          Next
+          {messages.common.next}
         </Button>
       </div>
     </div>

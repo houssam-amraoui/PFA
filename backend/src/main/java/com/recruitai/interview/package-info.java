@@ -1,2 +1,2 @@
-/** Interview scheduling and responses. Feature implementation is intentionally deferred. */
+/** Interview scheduling, scoped reads, candidate responses, and exported interview events. */
 package com.recruitai.interview;

@@ -9,6 +9,20 @@ const apiRole: Record<Role, ApiRole> = {
 };
 
 export function sessionFor(role: Role, overrides: Partial<SessionView> = {}): SessionView {
+  const membership = role === "recruiter" || role === "company-admin"
+    ? {
+        id: "00000000-0000-0000-0000-000000000010",
+        companyId: "00000000-0000-0000-0000-000000000020",
+        role: role === "company-admin" ? "COMPANY_ADMIN" as const : "RECRUITER" as const,
+        active: true,
+        verificationStatus: "VERIFIED",
+      }
+    : null;
+  const permissions = role === "company-admin"
+    ? ["EDIT_COMPANY", "MANAGE_MEMBERS", "MANAGE_JOBS", "MANAGE_APPLICATIONS", "DISCOVER_CANDIDATES"]
+    : role === "recruiter"
+      ? ["MANAGE_JOBS", "MANAGE_APPLICATIONS", "DISCOVER_CANDIDATES"]
+      : role === "admin" ? ["ADMINISTER_PLATFORM"] : [];
   return {
     user: {
       id: "00000000-0000-0000-0000-000000000001",
@@ -20,9 +34,9 @@ export function sessionFor(role: Role, overrides: Partial<SessionView> = {}): Se
       emailVerified: true,
       version: 0,
     },
-    membership: null,
+    membership,
     setupRequired: false,
-    permissions: [],
+    permissions,
     ...overrides,
   };
 }

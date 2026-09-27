@@ -168,35 +168,35 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 
 ### Frontend prototype
 
-- [ ] `JOB-FE-01` Prototype the candidate job-search list with filters, sorting, pagination, and states.
-- [ ] `JOB-FE-02` Prototype the candidate job-detail screen without match-specific data.
-- [ ] `JOB-FE-03` Prototype the recruiter company-job list with status filters.
-- [ ] `JOB-FE-04` Prototype the shared create/edit job form with skills and languages.
-- [ ] `JOB-FE-05` Prototype recruiter job detail with status-dependent actions.
-- [ ] `JOB-FE-06` Add publish, close, archive, and destructive-action confirmation states.
+- [x] `JOB-FE-01` Prototype the candidate job-search list with filters, sorting, pagination, and states.
+- [x] `JOB-FE-02` Prototype the candidate job-detail screen without match-specific data.
+- [x] `JOB-FE-03` Prototype the recruiter company-job list with status filters.
+- [x] `JOB-FE-04` Prototype the shared create/edit job form with skills and languages.
+- [x] `JOB-FE-05` Prototype recruiter job detail with status-dependent actions.
+- [x] `JOB-FE-06` Add publish, close, archive, and destructive-action confirmation states.
 
 ### Backend implementation
 
-- [ ] `JOB-BE-01` Create job entities, status/work/contract enums, repositories, constraints, and migration.
-- [ ] `JOB-BE-02` Create job-skill and job-language persistence with required/optional metadata.
-- [ ] `JOB-BE-03` Implement draft job creation for an authorized company user.
-- [ ] `JOB-BE-04` Implement job update rules and application-deadline validation.
-- [ ] `JOB-BE-05` Implement job publication with required-field validation and timestamping.
-- [ ] `JOB-BE-06` Implement valid job close and archive transitions.
-- [ ] `JOB-BE-07` Implement public active-job search with safe filters, sort allowlist, and pagination.
-- [ ] `JOB-BE-08` Implement public job detail while excluding private company data.
-- [ ] `JOB-BE-09` Implement company-scoped job listing across all statuses.
-- [ ] `JOB-BE-10` Enforce company ownership for every recruiter job mutation.
-- [ ] `JOB-BE-11` Publish in-process job-changed events for embedding and match updates.
+- [x] `JOB-BE-01` Create job entities, status/work/contract enums, repositories, constraints, and migration.
+- [x] `JOB-BE-02` Create job-skill and job-language persistence with required/optional metadata.
+- [x] `JOB-BE-03` Implement draft job creation for an authorized company user.
+- [x] `JOB-BE-04` Implement job update rules and application-deadline validation.
+- [x] `JOB-BE-05` Implement job publication with required-field validation and timestamping.
+- [x] `JOB-BE-06` Implement valid job close and archive transitions.
+- [x] `JOB-BE-07` Implement public active-job search with safe filters, sort allowlist, and pagination.
+- [x] `JOB-BE-08` Implement public job detail while excluding private company data.
+- [x] `JOB-BE-09` Implement company-scoped job listing across all statuses.
+- [x] `JOB-BE-10` Enforce company ownership for every recruiter job mutation.
+- [x] `JOB-BE-11` Publish in-process job-changed events for embedding and match updates.
 
 ### API integration
 
-- [ ] `JOB-INT-01` Connect candidate job search, URL-backed filters, sorting, and pagination.
-- [ ] `JOB-INT-02` Connect candidate job detail with expired/closed/not-found handling.
-- [ ] `JOB-INT-03` Connect the recruiter company-job list and status filters.
-- [ ] `JOB-INT-04` Connect draft job creation and route to the created job detail.
-- [ ] `JOB-INT-05` Connect job editing and map field validation errors.
-- [ ] `JOB-INT-06` Connect publish, close, and archive actions with query invalidation.
+- [x] `JOB-INT-01` Connect candidate job search, URL-backed filters, sorting, and pagination.
+- [x] `JOB-INT-02` Connect candidate job detail with expired/closed/not-found handling.
+- [x] `JOB-INT-03` Connect the recruiter company-job list and status filters.
+- [x] `JOB-INT-04` Connect draft job creation and route to the created job detail.
+- [x] `JOB-INT-05` Connect job editing and map field validation errors.
+- [x] `JOB-INT-06` Connect publish, close, and archive actions with query invalidation.
 
 ### Testing
 
@@ -210,31 +210,31 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 
 ### Frontend prototype
 
-- [ ] `CV-FE-01` Prototype the candidate CV list with primary and analysis-status indicators.
-- [ ] `CV-FE-02` Prototype PDF/DOCX upload with format, size, progress, and error states.
-- [ ] `CV-FE-03` Prototype CV detail with metadata and authorized actions.
-- [ ] `CV-FE-04` Prototype primary-CV selection and guarded deletion confirmations.
+- [x] `CV-FE-01` Prototype the candidate CV list with primary and analysis-status indicators.
+- [x] `CV-FE-02` Prototype PDF/DOCX upload with format, size, progress, and error states.
+- [x] `CV-FE-03` Prototype CV detail with metadata and authorized actions.
+- [x] `CV-FE-04` Prototype primary-CV selection and guarded deletion confirmations.
 
 ### Backend implementation
 
-- [ ] `CV-BE-01` Create `CvDocument`, repository, indexes, and migration.
-- [ ] `CV-BE-02` Define the file-storage interface and safe local-storage implementation.
-- [ ] `CV-BE-03` Implement configurable file-size, MIME, extension, and content-signature validation.
-- [ ] `CV-BE-04` Implement candidate CV upload with generated filename and transactional metadata persistence.
-- [ ] `CV-BE-05` Implement the candidate-owned CV list and detail endpoints.
-- [ ] `CV-BE-06` Implement primary-CV selection while enforcing exactly zero or one primary CV.
-- [ ] `CV-BE-07` Implement authorized streamed CV download with safe response headers.
-- [ ] `CV-BE-08` Implement deletion rules that protect CVs retained by applications.
-- [ ] `CV-BE-09` Implement recruiter CV access only for a legitimate company/application relationship.
-- [ ] `CV-BE-10` Record required CV access audit events without logging document content.
+- [x] `CV-BE-01` Create `CvDocument`, repository, indexes, and migration.
+- [x] `CV-BE-02` Define the file-storage interface and safe local-storage implementation.
+- [x] `CV-BE-03` Implement configurable file-size, MIME, extension, and content-signature validation.
+- [x] `CV-BE-04` Implement candidate CV upload with generated filename and transactional metadata persistence.
+- [x] `CV-BE-05` Implement the candidate-owned CV list and detail endpoints.
+- [x] `CV-BE-06` Implement primary-CV selection while enforcing exactly zero or one primary CV.
+- [x] `CV-BE-07` Implement authorized streamed CV download with safe response headers.
+- [x] `CV-BE-08` Implement deletion rules that protect CVs retained by applications.
+- [x] `CV-BE-09` Implement recruiter CV access only for a legitimate company/application relationship.
+- [x] `CV-BE-10` Record required CV access audit events without logging document content.
 
 ### API integration
 
-- [ ] `CV-INT-01` Connect the CV list and metadata states.
-- [ ] `CV-INT-02` Connect multipart upload with progress, cancellation, and validation feedback.
-- [ ] `CV-INT-03` Connect CV detail and secure file download.
-- [ ] `CV-INT-04` Connect primary selection and refresh dependent application selectors.
-- [ ] `CV-INT-05` Connect guarded deletion and display retention conflicts.
+- [x] `CV-INT-01` Connect the CV list and metadata states.
+- [x] `CV-INT-02` Connect multipart upload with progress, cancellation, and validation feedback.
+- [x] `CV-INT-03` Connect CV detail and secure file download.
+- [x] `CV-INT-04` Connect primary selection and refresh dependent application selectors.
+- [x] `CV-INT-05` Connect guarded deletion and display retention conflicts.
 
 ### Testing
 
@@ -248,36 +248,36 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 
 ### Frontend prototype
 
-- [ ] `AI-FE-01` Prototype CV analysis pending, processing, completed, and failed states.
-- [ ] `AI-FE-02` Prototype the extracted-data review and correction form.
-- [ ] `AI-FE-03` Prototype reanalysis and AI-provider-unavailable feedback without blocking non-AI actions.
+- [x] `AI-FE-01` Prototype CV analysis pending, processing, completed, and failed states.
+- [x] `AI-FE-02` Prototype the extracted-data review and correction form.
+- [x] `AI-FE-03` Prototype reanalysis and AI-provider-unavailable feedback without blocking non-AI actions.
 
 ### Backend implementation
 
-- [ ] `AI-BE-01` Create `CvAnalysis`, status enum, repository, and migration.
-- [ ] `AI-BE-02` Configure a bounded task executor for in-process analysis work.
-- [ ] `AI-BE-03` Implement PDF text extraction with Apache PDFBox.
-- [ ] `AI-BE-04` Implement DOCX text extraction with Apache POI.
-- [ ] `AI-BE-05` Define the configurable AI provider abstraction using Spring AI.
-- [ ] `AI-BE-06` Configure OpenAI and OpenAI-compatible LM Studio settings through environment properties.
-- [ ] `AI-BE-07` Implement the structured CV-analysis prompt and response DTO.
-- [ ] `AI-BE-08` Validate AI JSON, tolerate missing optional values, and reject invalid required data safely.
-- [ ] `AI-BE-09` Implement asynchronous analysis state transitions and safe failure recording.
-- [ ] `AI-BE-10` Prevent duplicate concurrent analysis for the same CV.
-- [ ] `AI-BE-11` Implement analysis-status/detail retrieval and authorized manual reanalysis.
-- [ ] `AI-BE-12` Implement candidate correction of extracted data without trusting raw AI output.
-- [ ] `AI-BE-13` Create candidate and job embedding entities using configurable vector dimensions.
-- [ ] `AI-BE-14` Implement embedding generation and persistence for completed candidate analysis.
-- [ ] `AI-BE-15` Implement embedding generation and persistence when a job is published or updated.
-- [ ] `AI-BE-16` Detect embedding-model changes and mark incompatible embeddings for recreation.
-- [ ] `AI-BE-17` Add stale-processing reconciliation for interrupted analysis jobs.
+- [x] `AI-BE-01` Create `CvAnalysis`, status enum, repository, and migration.
+- [x] `AI-BE-02` Configure a bounded task executor for in-process analysis work.
+- [x] `AI-BE-03` Implement PDF text extraction with Apache PDFBox.
+- [x] `AI-BE-04` Implement DOCX text extraction with Apache POI.
+- [x] `AI-BE-05` Define the configurable AI provider abstraction using Spring AI.
+- [x] `AI-BE-06` Configure OpenAI and OpenAI-compatible LM Studio settings through environment properties.
+- [x] `AI-BE-07` Implement the structured CV-analysis prompt and response DTO.
+- [x] `AI-BE-08` Validate AI JSON, tolerate missing optional values, and reject invalid required data safely.
+- [x] `AI-BE-09` Implement asynchronous analysis state transitions and safe failure recording.
+- [x] `AI-BE-10` Prevent duplicate concurrent analysis for the same CV.
+- [x] `AI-BE-11` Implement analysis-status/detail retrieval and authorized manual reanalysis.
+- [x] `AI-BE-12` Implement candidate correction of extracted data without trusting raw AI output.
+- [x] `AI-BE-13` Create candidate and job embedding entities using configurable vector dimensions.
+- [x] `AI-BE-14` Implement embedding generation and persistence for completed candidate analysis.
+- [x] `AI-BE-15` Implement embedding generation and persistence when a job is published or updated.
+- [x] `AI-BE-16` Detect embedding-model changes and mark incompatible embeddings for recreation.
+- [x] `AI-BE-17` Add stale-processing reconciliation for interrupted analysis jobs.
 
 ### API integration
 
-- [ ] `AI-INT-01` Poll or refresh CV analysis status without blocking the rest of the CV screen.
-- [ ] `AI-INT-02` Connect completed analysis data to the review/correction form.
-- [ ] `AI-INT-03` Connect corrected analysis data submission and refresh candidate profile data.
-- [ ] `AI-INT-04` Connect manual reanalysis with duplicate-processing and provider-failure feedback.
+- [x] `AI-INT-01` Poll or refresh CV analysis status without blocking the rest of the CV screen.
+- [x] `AI-INT-02` Connect completed analysis data to the review/correction form.
+- [x] `AI-INT-03` Connect corrected analysis data submission and refresh candidate profile data.
+- [x] `AI-INT-04` Connect manual reanalysis with duplicate-processing and provider-failure feedback.
 
 ### Testing
 
@@ -292,37 +292,37 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 
 ### Frontend prototype
 
-- [ ] `MATCH-FE-01` Build a reusable match-score summary and component-breakdown prototype.
-- [ ] `MATCH-FE-02` Prototype candidate recommended-jobs ranking with matched and missing skills.
-- [ ] `MATCH-FE-03` Extend candidate job detail with a match explanation prototype.
-- [ ] `MATCH-FE-04` Prototype recruiter candidate-match ranking and filters.
-- [ ] `MATCH-FE-05` Prototype recruiter candidate-match detail with authorized CV access.
+- [x] `MATCH-FE-01` Build a reusable match-score summary and component-breakdown prototype.
+- [x] `MATCH-FE-02` Prototype candidate recommended-jobs ranking with matched and missing skills.
+- [x] `MATCH-FE-03` Extend candidate job detail with a match explanation prototype.
+- [x] `MATCH-FE-04` Prototype recruiter candidate-match ranking and filters.
+- [x] `MATCH-FE-05` Prototype recruiter candidate-match detail with authorized CV access.
 
 ### Backend implementation
 
-- [ ] `MATCH-BE-01` Create match-result and match-skill-detail persistence with indexes and migration.
-- [ ] `MATCH-BE-02` Implement required-versus-optional skill component scoring.
-- [ ] `MATCH-BE-03` Implement experience component scoring without penalizing excess experience.
-- [ ] `MATCH-BE-04` Implement education component scoring and documented missing-data handling.
-- [ ] `MATCH-BE-05` Implement location/work-mode scoring including accepted remote work.
-- [ ] `MATCH-BE-06` Implement required-language component scoring.
-- [ ] `MATCH-BE-07` Implement pgvector semantic similarity lookup and normalized score conversion.
-- [ ] `MATCH-BE-08` Implement configurable weight aggregation bounded from 0 to 100.
-- [ ] `MATCH-BE-09` Implement explanations derived only from stored component results.
-- [ ] `MATCH-BE-10` Implement transactional match upsert for one candidate/job pair.
-- [ ] `MATCH-BE-11` Recalculate candidate-to-job matches after relevant candidate changes.
-- [ ] `MATCH-BE-12` Recalculate job-to-candidate matches after relevant job changes.
-- [ ] `MATCH-BE-13` Implement ranked candidate recommendations from stored eligible match results.
-- [ ] `MATCH-BE-14` Implement company-authorized candidate-match ranking and filters for a job.
-- [ ] `MATCH-BE-15` Implement match detail DTOs with components, skills, explanation, and calculation time.
+- [x] `MATCH-BE-01` Create match-result and match-skill-detail persistence with indexes and migration.
+- [x] `MATCH-BE-02` Implement required-versus-optional skill component scoring.
+- [x] `MATCH-BE-03` Implement experience component scoring without penalizing excess experience.
+- [x] `MATCH-BE-04` Implement education component scoring and documented missing-data handling.
+- [x] `MATCH-BE-05` Implement location/work-mode scoring including accepted remote work.
+- [x] `MATCH-BE-06` Implement required-language component scoring.
+- [x] `MATCH-BE-07` Implement pgvector semantic similarity lookup and normalized score conversion.
+- [x] `MATCH-BE-08` Implement configurable weight aggregation bounded from 0 to 100.
+- [x] `MATCH-BE-09` Implement explanations derived only from stored component results.
+- [x] `MATCH-BE-10` Implement transactional match upsert for one candidate/job pair.
+- [x] `MATCH-BE-11` Recalculate candidate-to-job matches after relevant candidate changes.
+- [x] `MATCH-BE-12` Recalculate job-to-candidate matches after relevant job changes.
+- [x] `MATCH-BE-13` Implement ranked candidate recommendations from stored eligible match results.
+- [x] `MATCH-BE-14` Implement company-authorized candidate-match ranking and filters for a job.
+- [x] `MATCH-BE-15` Implement match detail DTOs with components, skills, explanation, and calculation time.
 
 ### API integration
 
-- [ ] `MATCH-INT-01` Connect recommended jobs to stored rankings with pagination and stale-data states.
-- [ ] `MATCH-INT-02` Connect candidate job detail to match components and explanation.
-- [ ] `MATCH-INT-03` Connect recruiter candidate rankings and URL-backed filters.
-- [ ] `MATCH-INT-04` Connect recruiter candidate-match detail and authorized CV download.
-- [ ] `MATCH-INT-05` Refresh relevant rankings after CV analysis, profile edits, or job changes complete.
+- [x] `MATCH-INT-01` Connect recommended jobs to stored rankings with pagination and stale-data states.
+- [x] `MATCH-INT-02` Connect candidate job detail to match components and explanation.
+- [x] `MATCH-INT-03` Connect recruiter candidate rankings and URL-backed filters.
+- [x] `MATCH-INT-04` Connect recruiter candidate-match detail and authorized CV download.
+- [x] `MATCH-INT-05` Refresh relevant rankings after CV analysis, profile edits, or job changes complete.
 
 ### Testing
 
@@ -361,35 +361,35 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 
 ### Frontend prototype
 
-- [ ] `APP-FE-01` Prototype candidate application submission with CV selection and cover letter.
-- [ ] `APP-FE-02` Prototype candidate application list and detail with status history.
-- [ ] `APP-FE-03` Prototype the recruiter application pipeline with job/status filters.
-- [ ] `APP-FE-04` Prototype recruiter application detail with status controls and private notes.
-- [ ] `APP-FE-05` Add candidate-withdrawal and recruiter-status confirmation states.
+- [x] `APP-FE-01` Prototype candidate application submission with CV selection and cover letter.
+- [x] `APP-FE-02` Prototype candidate application list and detail with status history.
+- [x] `APP-FE-03` Prototype the recruiter application pipeline with job/status filters.
+- [x] `APP-FE-04` Prototype recruiter application detail with status controls and private notes.
+- [x] `APP-FE-05` Add candidate-withdrawal and recruiter-status confirmation states.
 
 ### Backend implementation
 
-- [ ] `APP-BE-01` Create application and status-history entities, enums, repositories, and migration.
-- [ ] `APP-BE-02` Add database protection against duplicate active candidate/job applications.
-- [ ] `APP-BE-03` Implement candidate application submission with an owned CV snapshot reference.
-- [ ] `APP-BE-04` Implement candidate-owned paginated application listing and detail.
-- [ ] `APP-BE-05` Define and enforce valid application status transitions.
-- [ ] `APP-BE-06` Implement authorized recruiter status updates with actor and timestamp history.
-- [ ] `APP-BE-07` Implement valid candidate withdrawal and status history.
-- [ ] `APP-BE-08` Implement company-scoped application pipeline filtering and pagination.
-- [ ] `APP-BE-09` Create recruiter-note persistence and migration.
-- [ ] `APP-BE-10` Implement authorized private recruiter note creation and update.
-- [ ] `APP-BE-11` Ensure recruiter notes are excluded from all candidate-facing DTOs.
-- [ ] `APP-BE-12` Publish in-process events for application submission and status changes.
+- [x] `APP-BE-01` Create application and status-history entities, enums, repositories, and migration.
+- [x] `APP-BE-02` Add database protection against duplicate active candidate/job applications.
+- [x] `APP-BE-03` Implement candidate application submission with an owned CV snapshot reference.
+- [x] `APP-BE-04` Implement candidate-owned paginated application listing and detail.
+- [x] `APP-BE-05` Define and enforce valid application status transitions.
+- [x] `APP-BE-06` Implement authorized recruiter status updates with actor and timestamp history.
+- [x] `APP-BE-07` Implement valid candidate withdrawal and status history.
+- [x] `APP-BE-08` Implement company-scoped application pipeline filtering and pagination.
+- [x] `APP-BE-09` Create recruiter-note persistence and migration.
+- [x] `APP-BE-10` Implement authorized private recruiter note creation and update.
+- [x] `APP-BE-11` Ensure recruiter notes are excluded from all candidate-facing DTOs.
+- [x] `APP-BE-12` Publish in-process events for application submission and status changes.
 
 ### API integration
 
-- [ ] `APP-INT-01` Connect application submission, CV selection, duplicate feedback, and success routing.
-- [ ] `APP-INT-02` Connect candidate application list, detail, and status history.
-- [ ] `APP-INT-03` Connect candidate withdrawal with valid-state handling.
-- [ ] `APP-INT-04` Connect recruiter pipeline filters and pagination.
-- [ ] `APP-INT-05` Connect recruiter application detail, status transitions, and history refresh.
-- [ ] `APP-INT-06` Connect private recruiter note creation/editing without exposing notes in candidate views.
+- [x] `APP-INT-01` Connect application submission, CV selection, duplicate feedback, and success routing.
+- [x] `APP-INT-02` Connect candidate application list, detail, and status history.
+- [x] `APP-INT-03` Connect candidate withdrawal with valid-state handling.
+- [x] `APP-INT-04` Connect recruiter pipeline filters and pagination.
+- [x] `APP-INT-05` Connect recruiter application detail, status transitions, and history refresh.
+- [x] `APP-INT-06` Connect private recruiter note creation/editing without exposing notes in candidate views.
 
 ### Testing
 
@@ -403,28 +403,28 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 
 ### Frontend prototype
 
-- [ ] `INTV-FE-01` Prototype recruiter interview scheduling with time zone, mode, and location/link rules.
-- [ ] `INTV-FE-02` Prototype recruiter interview list and detail.
-- [ ] `INTV-FE-03` Prototype candidate interview invitation list and detail.
-- [ ] `INTV-FE-04` Prototype candidate accept and decline confirmation states.
+- [x] `INTV-FE-01` Prototype recruiter interview scheduling with time zone, mode, and location/link rules.
+- [x] `INTV-FE-02` Prototype recruiter interview list and detail.
+- [x] `INTV-FE-03` Prototype candidate interview invitation list and detail.
+- [x] `INTV-FE-04` Prototype candidate accept and decline confirmation states.
 
 ### Backend implementation
 
-- [ ] `INTV-BE-01` Create interview entities, mode/response enums, repository, and migration.
-- [ ] `INTV-BE-02` Implement scheduling eligibility and date/time/time-zone validation.
-- [ ] `INTV-BE-03` Implement authorized recruiter interview scheduling for an application.
-- [ ] `INTV-BE-04` Implement company-scoped interview listing and detail.
-- [ ] `INTV-BE-05` Implement candidate-owned interview listing and detail.
-- [ ] `INTV-BE-06` Implement candidate accept/decline response rules.
-- [ ] `INTV-BE-07` Implement permitted recruiter interview updates without overwriting candidate response improperly.
-- [ ] `INTV-BE-08` Publish an in-process interview-scheduled event.
+- [x] `INTV-BE-01` Create interview entities, mode/response enums, repository, and migration.
+- [x] `INTV-BE-02` Implement scheduling eligibility and date/time/time-zone validation.
+- [x] `INTV-BE-03` Implement authorized recruiter interview scheduling for an application.
+- [x] `INTV-BE-04` Implement company-scoped interview listing and detail.
+- [x] `INTV-BE-05` Implement candidate-owned interview listing and detail.
+- [x] `INTV-BE-06` Implement candidate accept/decline response rules.
+- [x] `INTV-BE-07` Implement permitted recruiter interview updates without overwriting candidate response improperly.
+- [x] `INTV-BE-08` Publish an in-process interview-scheduled event.
 
 ### API integration
 
-- [ ] `INTV-INT-01` Connect recruiter scheduling and return to the created interview detail.
-- [ ] `INTV-INT-02` Connect recruiter interview list/detail and permitted edits.
-- [ ] `INTV-INT-03` Connect candidate invitation list/detail.
-- [ ] `INTV-INT-04` Connect candidate accept/decline and refresh related application state.
+- [x] `INTV-INT-01` Connect recruiter scheduling and return to the created interview detail.
+- [x] `INTV-INT-02` Connect recruiter interview list/detail and permitted edits.
+- [x] `INTV-INT-03` Connect candidate invitation list/detail.
+- [x] `INTV-INT-04` Connect candidate accept/decline and refresh related application state.
 
 ### Testing
 
@@ -465,21 +465,21 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 
 ### Frontend prototype
 
-- [ ] `DASH-FE-01` Prototype the candidate dashboard with profile, CV, recommendation, application, and interview summaries.
-- [ ] `DASH-FE-02` Prototype the recruiter/company-admin dashboard with job, application, interview, and notification summaries.
-- [ ] `DASH-FE-03` Prototype dashboard loading, partial-data, empty, and unavailable-AI states.
+- [x] `DASH-FE-01` Prototype the candidate dashboard with profile, CV, recommendation, application, and interview summaries.
+- [x] `DASH-FE-02` Prototype the recruiter/company-admin dashboard with job, application, interview, and notification summaries.
+- [x] `DASH-FE-03` Prototype dashboard loading, partial-data, empty, and unavailable-AI states.
 
 ### Backend implementation
 
-- [ ] `DASH-BE-01` Implement a candidate dashboard summary assembled from authorized stored data.
-- [ ] `DASH-BE-02` Implement a company-scoped recruiter dashboard summary.
-- [ ] `DASH-BE-03` Ensure dashboard queries use counts/summaries rather than unbounded entity loading.
+- [x] `DASH-BE-01` Implement a candidate dashboard summary assembled from authorized stored data.
+- [x] `DASH-BE-02` Implement a company-scoped recruiter dashboard summary.
+- [x] `DASH-BE-03` Ensure dashboard queries use counts/summaries rather than unbounded entity loading.
 
 ### API integration
 
-- [ ] `DASH-INT-01` Connect candidate dashboard summary and navigation targets.
-- [ ] `DASH-INT-02` Connect recruiter/company-admin dashboard summary and navigation targets.
-- [ ] `DASH-INT-03` Keep non-AI dashboard areas usable when AI summaries are unavailable.
+- [x] `DASH-INT-01` Connect candidate dashboard summary and navigation targets.
+- [x] `DASH-INT-02` Connect recruiter/company-admin dashboard summary and navigation targets.
+- [x] `DASH-INT-03` Keep non-AI dashboard areas usable when AI summaries are unavailable.
 
 ### Testing
 
@@ -491,29 +491,29 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 
 ### Frontend prototype
 
-- [ ] `ADMIN-FE-01` Prototype the admin dashboard with user, company, job, and application counts.
-- [ ] `ADMIN-FE-02` Prototype user management list/detail and enable/disable confirmation.
-- [ ] `ADMIN-FE-03` Prototype company verification list/detail and verify/reject actions.
-- [ ] `ADMIN-FE-04` Prototype job moderation list/detail and moderation confirmation.
+- [x] `ADMIN-FE-01` Prototype the admin dashboard with user, company, job, and application counts.
+- [x] `ADMIN-FE-02` Prototype user management list/detail and enable/disable confirmation.
+- [x] `ADMIN-FE-03` Prototype company verification list/detail and verify/reject actions.
+- [x] `ADMIN-FE-04` Prototype job moderation list/detail and moderation confirmation.
 
 ### Backend implementation
 
-- [ ] `ADMIN-BE-01` Implement platform dashboard count queries and endpoint.
-- [ ] `ADMIN-BE-02` Implement paginated user search/filter and safe user detail DTOs.
-- [ ] `ADMIN-BE-03` Implement user enable/disable with self-lockout and authorization safeguards.
-- [ ] `ADMIN-BE-04` Implement paginated company search/filter for verification workflows.
-- [ ] `ADMIN-BE-05` Implement company verification transitions with audit information.
-- [ ] `ADMIN-BE-06` Implement paginated job moderation listing and admin job detail.
-- [ ] `ADMIN-BE-07` Implement the PRD-required job moderation action without expanding moderation scope.
-- [ ] `ADMIN-BE-08` Restrict every admin endpoint to `PLATFORM_ADMIN`.
+- [x] `ADMIN-BE-01` Implement platform dashboard count queries and endpoint.
+- [x] `ADMIN-BE-02` Implement paginated user search/filter and safe user detail DTOs.
+- [x] `ADMIN-BE-03` Implement user enable/disable with self-lockout and authorization safeguards.
+- [x] `ADMIN-BE-04` Implement paginated company search/filter for verification workflows.
+- [x] `ADMIN-BE-05` Implement company verification transitions with audit information.
+- [x] `ADMIN-BE-06` Implement paginated job moderation listing and admin job detail.
+- [x] `ADMIN-BE-07` Implement the PRD-required job moderation action without expanding moderation scope.
+- [x] `ADMIN-BE-08` Restrict every admin endpoint to `PLATFORM_ADMIN`.
 
 ### API integration
 
-- [ ] `ADMIN-INT-01` Connect admin dashboard counts.
-- [ ] `ADMIN-INT-02` Connect user search/detail and enable/disable actions.
-- [ ] `ADMIN-INT-03` Connect company verification queues and decisions.
-- [ ] `ADMIN-INT-04` Connect job moderation list/detail and actions.
-- [ ] `ADMIN-INT-05` Add consistent forbidden and stale-record feedback across admin screens.
+- [x] `ADMIN-INT-01` Connect admin dashboard counts.
+- [x] `ADMIN-INT-02` Connect user search/detail and enable/disable actions.
+- [x] `ADMIN-INT-03` Connect company verification queues and decisions.
+- [x] `ADMIN-INT-04` Connect job moderation list/detail and actions.
+- [x] `ADMIN-INT-05` Add consistent forbidden and stale-record feedback across admin screens.
 
 ### Testing
 
@@ -527,24 +527,24 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 
 ### Frontend prototype
 
-- [ ] `DELIV-FE-01` Audit all inventory screens for responsive behavior at mobile, tablet, and desktop widths.
-- [ ] `DELIV-FE-02` Audit keyboard navigation, focus order, labels, contrast, and reduced motion across shared flows.
-- [ ] `DELIV-FE-03` Replace remaining hard-coded user-facing strings with localization-ready message keys or structured resources.
+- [x] `DELIV-FE-01` Audit all inventory screens for responsive behavior at mobile, tablet, and desktop widths.
+- [x] `DELIV-FE-02` Audit keyboard navigation, focus order, labels, contrast, and reduced motion across shared flows.
+- [x] `DELIV-FE-03` Replace remaining hard-coded user-facing strings with localization-ready message keys or structured resources.
 
 ### Backend implementation
 
-- [ ] `DELIV-BE-01` Create Docker Compose services for pgvector PostgreSQL, the Spring Boot backend, and React frontend.
-- [ ] `DELIV-BE-02` Add database and backend health checks and dependency-aware startup configuration.
-- [ ] `DELIV-BE-03` Add a configurable local CV-storage volume.
-- [ ] `DELIV-BE-04` Create `.env.example` with all required non-secret configuration keys.
-- [ ] `DELIV-BE-05` Add safe local seed data for all roles and representative match scenarios.
-- [ ] `DELIV-BE-06` Document frontend, backend, database, AI-provider, and Docker Compose setup.
+- [x] `DELIV-BE-01` Create Docker Compose services for pgvector PostgreSQL, the Spring Boot backend, and React frontend.
+- [x] `DELIV-BE-02` Add database and backend health checks and dependency-aware startup configuration.
+- [x] `DELIV-BE-03` Add a configurable local CV-storage volume.
+- [x] `DELIV-BE-04` Create `.env.example` with all required non-secret configuration keys.
+- [x] `DELIV-BE-05` Add safe local seed data for all roles and representative match scenarios.
+- [x] `DELIV-BE-06` Document frontend, backend, database, AI-provider, and Docker Compose setup.
 
 ### API integration
 
-- [ ] `DELIV-INT-01` Verify frontend routing and API base URLs in local and container environments.
-- [ ] `DELIV-INT-02` Verify CORS, authentication cookies/tokens, uploads, and downloads through Docker Compose.
-- [ ] `DELIV-INT-03` Verify the application remains usable for non-AI operations when the configured AI provider is unavailable.
+- [x] `DELIV-INT-01` Verify frontend routing and API base URLs in local and container environments.
+- [x] `DELIV-INT-02` Verify CORS, authentication cookies/tokens, uploads, and downloads through Docker Compose.
+- [x] `DELIV-INT-03` Verify the application remains usable for non-AI operations when the configured AI provider is unavailable.
 
 ### Testing
 

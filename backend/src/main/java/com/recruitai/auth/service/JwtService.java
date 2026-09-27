@@ -4,6 +4,7 @@ import com.recruitai.auth.config.AuthProperties;
 import com.recruitai.user.api.UserAccount;
 import java.time.*;
 import java.util.UUID;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Component;
 
@@ -16,7 +17,8 @@ public class JwtService {
         JwtClaimsSet claims=JwtClaimsSet.builder().issuer(properties.issuer()).audience(java.util.List.of(properties.audience()))
                 .issuedAt(now).expiresAt(now.plus(properties.accessTokenLifetime())).subject(user.id().toString())
                 .claim("role",user.role().name()).claim("sid",sessionId.toString()).claim("sv",user.securityVersion()).build();
-        return encoder.encode(JwtEncoderParameters.from(claims)).getTokenValue();
+        JwsHeader header=JwsHeader.with(MacAlgorithm.HS256).build();
+        return encoder.encode(JwtEncoderParameters.from(header,claims)).getTokenValue();
     }
     public Jwt decode(String token){return decoder.decode(token);}
 }

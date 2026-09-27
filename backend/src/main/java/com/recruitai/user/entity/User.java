@@ -43,6 +43,30 @@ public class User {
         if (emailVerifiedAt == null) { emailVerifiedAt = now; updatedAt = now; }
     }
 
+    public void updateIdentity(String firstName, String lastName, Instant now) {
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.updatedAt = now;
+    }
+
+    public UUID id() { return id; }
+    public String firstName() { return firstName; }
+    public String lastName() { return lastName; }
+    public String email() { return email; }
+    public UserRole role() { return role; }
+    public boolean enabled() { return enabled; }
+    public Instant emailVerifiedAt() { return emailVerifiedAt; }
+    public Instant createdAt() { return createdAt; }
+    public Instant updatedAt() { return updatedAt; }
+    public long version() { return version; }
+
+    public void changeEnabled(boolean enabled, Instant now) {
+        if (this.enabled == enabled) return;
+        this.enabled = enabled;
+        this.securityVersion++;
+        this.updatedAt = now;
+    }
+
     public UserAccount snapshot() {
         return new UserAccount(id, firstName, lastName, email, passwordHash, role, enabled,
                 emailVerifiedAt, securityVersion, version);

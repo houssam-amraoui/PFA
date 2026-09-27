@@ -1,2 +1,2 @@
-/** Platform administration through owner-module APIs. Feature implementation is intentionally deferred. */
+/** Platform administration endpoints composed through owner-module APIs. */
 package com.recruitai.admin;

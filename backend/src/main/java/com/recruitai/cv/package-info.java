@@ -1,2 +1,2 @@
-/** Private CV storage and analysis. Feature implementation is intentionally deferred. */
+/** Private CV metadata, storage, validation, and candidate-owned operations. */
 package com.recruitai.cv;

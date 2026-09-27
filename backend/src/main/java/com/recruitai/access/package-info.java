@@ -1,2 +1,2 @@
-/** Contextual candidate/CV access and retained-CV deletion. Feature implementation is intentionally deferred. */
+/** Contextual CV download authorization, auditing, and retained-CV deletion. */
 package com.recruitai.access;

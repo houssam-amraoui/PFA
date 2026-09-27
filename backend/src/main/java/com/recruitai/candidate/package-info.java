@@ -1,2 +1,2 @@
-/** Candidate profiles and shared skill/language vocabulary. Feature implementation is intentionally deferred. */
+/** Candidate profiles and shared skill/language vocabulary. */
 package com.recruitai.candidate;

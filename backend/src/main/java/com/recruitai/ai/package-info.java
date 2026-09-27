@@ -1,2 +1,2 @@
-/** Configured AI provider adapters; no business tables. Feature implementation is intentionally deferred. */
+/** Configured AI provider adapters; no business tables. */
 package com.recruitai.ai;

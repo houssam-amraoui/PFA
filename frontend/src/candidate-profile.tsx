@@ -1,13 +1,29 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Trash2, MapPin } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plus, Trash2, MapPin, RefreshCw } from "lucide-react";
 import {
   useFieldArray,
   useForm,
+  type FieldPath,
 } from "react-hook-form";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { z } from "zod";
-import type { CandidateProfile } from "./data";
+import { ApiError } from "./auth-api";
+import {
+  candidateApi,
+  candidateProfileQueryKey,
+  type CandidateProfile as CandidateProfileDto,
+  type UpdateCandidateProfileRequest,
+} from "./candidate-api";
+import {
+  cvApi,
+  cvKeys,
+  type AnalysisReview,
+  type ProfessionalInput,
+} from "./cv-api";
+import { matchingKeys } from "./matching-api";
+import type { CandidateProfile as ProfileValues } from "./data";
 import { useDemo } from "./store";
 import {
   ActionLink,
@@ -40,7 +56,6 @@ const optionalDate = z.union([
 
 const profileSchema = z
   .object({
-    name: z.string(),
     firstName: requiredText(100, "First name"),
     lastName: requiredText(100, "Last name"),
     email: z.string().email(),
@@ -162,6 +177,144 @@ const profileSchema = z
   });
 
 type ProfileForm = z.infer<typeof profileSchema>;
+
+function formValues(profile: CandidateProfileDto | ProfileValues): ProfileForm {
+  const connected = "profileVisibility" in profile;
+  return {
+    firstName: profile.firstName,
+    lastName: profile.lastName,
+    email: profile.email,
+    phone: profile.phone ?? "",
+    title: connected ? profile.headline ?? "" : profile.title,
+    city: profile.city ?? "",
+    country: profile.country ?? "",
+    summary: profile.summary ?? "",
+    totalExperienceYears:
+      profile.totalExperienceYears == null ? "" : String(profile.totalExperienceYears),
+    educationLevel: profile.educationLevel ?? "",
+    skills: profile.skills.map((item) => ({
+      name: item.name,
+      proficiencyLevel: item.proficiencyLevel ?? "",
+      yearsOfExperience:
+        item.yearsOfExperience == null ? "" : String(item.yearsOfExperience),
+    })),
+    experiences: profile.experiences.map((item) => ({
+      jobTitle: item.jobTitle,
+      companyName: item.companyName,
+      startDate: item.startDate,
+      endDate: item.endDate ?? "",
+      current: item.current,
+      description: item.description ?? "",
+    })),
+    education: profile.education.map((item) => ({
+      degree: item.degree,
+      fieldOfStudy: item.fieldOfStudy ?? "",
+      institution: item.institution,
+      level: item.level ?? "",
+      startDate: item.startDate ?? "",
+      endDate: item.endDate ?? "",
+    })),
+    certifications: profile.certifications.map((item) => ({
+      name: item.name,
+      issuer: item.issuer ?? "",
+      issueDate: item.issueDate ?? "",
+      expirationDate: item.expirationDate ?? "",
+      credentialUrl: item.credentialUrl ?? "",
+    })),
+    languages: profile.languages.map((item) => ({ name: item.name, level: item.level })),
+    preferredJobTitles: profile.preferredJobTitles.map((value) => ({
+      value: typeof value === "string" ? value : value.value,
+    })),
+    preferredLocations: profile.preferredLocations.map((item) => ({
+      city: item.city ?? "",
+      country: item.country,
+    })),
+    preferredWorkModes: [...profile.preferredWorkModes],
+    preferredContractTypes: [...profile.preferredContractTypes],
+    visibility: connected ? profile.profileVisibility : profile.visibility,
+  };
+}
+
+function optional(value: string) {
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
+}
+
+function updateRequest(values: ProfileForm, version: number): UpdateCandidateProfileRequest {
+  return {
+    firstName: values.firstName.trim(),
+    lastName: values.lastName.trim(),
+    city: optional(values.city),
+    country: optional(values.country),
+    phone: optional(values.phone),
+    headline: optional(values.title),
+    summary: optional(values.summary),
+    totalExperienceYears:
+      values.totalExperienceYears === "" ? null : Number(values.totalExperienceYears),
+    educationLevel: values.educationLevel || null,
+    skills: values.skills.map((item) => ({
+      name: item.name.trim(),
+      proficiencyLevel: item.proficiencyLevel || null,
+      yearsOfExperience:
+        item.yearsOfExperience === "" ? null : Number(item.yearsOfExperience),
+    })),
+    experiences: values.experiences.map((item) => ({
+      ...item,
+      jobTitle: item.jobTitle.trim(),
+      companyName: item.companyName.trim(),
+      endDate: optional(item.endDate),
+      description: optional(item.description),
+    })),
+    education: values.education.map((item) => ({
+      degree: item.degree.trim(),
+      fieldOfStudy: optional(item.fieldOfStudy),
+      institution: item.institution.trim(),
+      level: item.level || null,
+      startDate: optional(item.startDate),
+      endDate: optional(item.endDate),
+    })),
+    certifications: values.certifications.map((item) => ({
+      name: item.name.trim(),
+      issuer: optional(item.issuer),
+      issueDate: optional(item.issueDate),
+      expirationDate: optional(item.expirationDate),
+      credentialUrl: optional(item.credentialUrl),
+    })),
+    languages: values.languages.map((item) => ({ ...item, name: item.name.trim() })),
+    preferredJobTitles: values.preferredJobTitles.map((item) => item.value.trim()),
+    preferredLocations: values.preferredLocations.map((item) => ({
+      city: optional(item.city),
+      country: item.country.trim(),
+    })),
+    preferredWorkModes: values.preferredWorkModes,
+    preferredContractTypes: values.preferredContractTypes,
+    profileVisibility: values.visibility,
+    version,
+  };
+}
+
+function professionalRequest(values: ProfileForm): ProfessionalInput {
+  const request = updateRequest(values, 0);
+  return {
+    headline: request.headline,
+    summary: request.summary,
+    totalExperienceYears: request.totalExperienceYears,
+    educationLevel: request.educationLevel,
+    skills: request.skills,
+    experiences: request.experiences,
+    education: request.education,
+    certifications: request.certifications,
+    languages: request.languages,
+  };
+}
+
+function serverFieldPath(field: string): FieldPath<ProfileForm> | null {
+  const apiPath = field.replace(/\[(\d+)\]/g, ".$1");
+  const path = apiPath === "headline" ? "title" : apiPath === "profileVisibility" ? "visibility" : apiPath;
+  const scalar = /^(firstName|lastName|phone|title|city|country|summary|totalExperienceYears|educationLevel|visibility)$/;
+  const nested = /^(skills\.[0-9]+\.(name|proficiencyLevel|yearsOfExperience)|experiences\.[0-9]+\.(jobTitle|companyName|startDate|endDate|current|description)|education\.[0-9]+\.(degree|fieldOfStudy|institution|level|startDate|endDate)|certifications\.[0-9]+\.(name|issuer|issueDate|expirationDate|credentialUrl)|languages\.[0-9]+\.(name|level)|preferredJobTitles\.[0-9]+\.(value)|preferredLocations\.[0-9]+\.(city|country))$/;
+  return scalar.test(path) || nested.test(path) ? (path as FieldPath<ProfileForm>) : null;
+}
 const labels: Record<string, string> = {
   BEGINNER: "Beginner",
   INTERMEDIATE: "Intermediate",
@@ -217,17 +370,41 @@ function EmptyCollection({ children }: { children: string }) {
   return <p className="collection-empty">{children}</p>;
 }
 
-function ProfileEditor({ analysis }: { analysis: boolean }) {
-  const { profile, setProfile, notify } = useDemo();
+function ProfileEditor({
+  analysis,
+  profile,
+  cancelTo = "/candidate/profile",
+  analysisId,
+  cvId,
+}: {
+  analysis: boolean;
+  profile: CandidateProfileDto | ProfileValues;
+  cancelTo?: string;
+  analysisId?: string;
+  cvId?: string;
+}) {
+  const { notify } = useDemo();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [discarding, setDiscarding] = useState(false);
+  const [serverMessage, setServerMessage] = useState("");
+  const [serverVersion, setServerVersion] = useState(
+    "version" in profile ? profile.version : 0,
+  );
+  const update = useMutation({ mutationFn: candidateApi.updateProfile });
+  const correction = useMutation({ mutationFn: cvApi.correctAnalysis });
   const {
     control,
     register,
     handleSubmit,
+    clearErrors,
+    setError,
     watch,
     formState: { errors, isDirty, isSubmitting },
-  } = useForm<ProfileForm>({ resolver: zodResolver(profileSchema), defaultValues: profile });
+  } = useForm<ProfileForm>({
+    resolver: zodResolver(profileSchema),
+    defaultValues: formValues(profile),
+  });
   const skills = useFieldArray({ control, name: "skills" });
   const experiences = useFieldArray({ control, name: "experiences" });
   const education = useFieldArray({ control, name: "education" });
@@ -250,11 +427,102 @@ function ProfileEditor({ analysis }: { analysis: boolean }) {
   const invalid = () => {
     requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
   };
-  const save = (values: ProfileForm) => {
-    const next: CandidateProfile = { ...values, name: `${values.firstName} ${values.lastName}`.trim() };
-    setProfile(next);
-    notify(analysis ? "Sample profile reviewed and saved." : "Profile updated for this session.");
-    navigate("/candidate/profile");
+  const save = async (values: ProfileForm) => {
+    if (analysis) {
+      if (!analysisId || !cvId) return;
+      clearErrors();
+      setServerMessage("");
+      try {
+        const saved = await correction.mutateAsync({
+          cvId,
+          analysisId,
+          profileVersion: serverVersion,
+          professional: professionalRequest(values),
+        });
+        queryClient.setQueryData(candidateProfileQueryKey, saved);
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: cvKeys.all }),
+          queryClient.invalidateQueries({ queryKey: matchingKeys.all }),
+          queryClient.invalidateQueries({
+            predicate: (query) => query.queryKey[0] === "candidate",
+          }),
+        ]);
+        notify("Reviewed professional details saved to your profile.");
+        navigate("/candidate/profile");
+      } catch (error) {
+        if (error instanceof ApiError && error.code === "VERSION_CONFLICT") {
+          try {
+            const latest = await queryClient.fetchQuery({
+              queryKey: candidateProfileQueryKey,
+              queryFn: candidateApi.profile,
+            });
+            setServerVersion(latest.version);
+          } catch {
+            // Keep reviewed values available if version reconciliation fails.
+          }
+          setServerMessage("Your profile changed elsewhere. Your reviewed details are preserved; check them and save again.");
+          return;
+        }
+        if (error instanceof ApiError) {
+          for (const fieldError of error.fieldErrors) {
+            const path = serverFieldPath(fieldError.field.replace(/^professional\./, ""));
+            if (path) setError(path, { type: "server", message: fieldError.message });
+          }
+          setServerMessage(
+            error.fieldErrors.length
+              ? "Please correct the highlighted fields. Your changes are still here."
+              : error.message,
+          );
+        } else {
+          setServerMessage("The reviewed details could not be saved. Your changes are still here; please try again.");
+        }
+      }
+      return;
+    }
+
+    clearErrors();
+    setServerMessage("");
+    try {
+      const saved = await update.mutateAsync(updateRequest(values, serverVersion));
+      queryClient.setQueryData(candidateProfileQueryKey, saved);
+      await queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === "candidate" && query.queryKey[1] !== "profile",
+      });
+      await queryClient.invalidateQueries({ queryKey: matchingKeys.all });
+      notify("Profile updated.");
+      navigate("/candidate/profile");
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "VERSION_CONFLICT") {
+        try {
+          const latest = await queryClient.fetchQuery({
+            queryKey: candidateProfileQueryKey,
+            queryFn: candidateApi.profile,
+          });
+          setServerVersion(latest.version);
+        } catch {
+          // Keep the submitted values available even if reconciliation fails.
+        }
+        setServerMessage("This profile changed elsewhere. Your edits are preserved; review them and save again.");
+        return;
+      }
+      if (error instanceof ApiError) {
+        for (const fieldError of error.fieldErrors) {
+          const path = serverFieldPath(fieldError.field);
+          if (path) setError(path, { type: "server", message: fieldError.message });
+        }
+        setServerMessage(
+          error.fieldErrors.length
+            ? "Please correct the highlighted fields. Your changes are still here."
+            : error.message,
+        );
+      } else {
+        setServerMessage("The profile could not be saved. Your changes are still here; please try again.");
+      }
+      requestAnimationFrame(() =>
+        document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+      );
+    }
   };
   const field = (name: string, label: string, input: ReactNode, error?: { message?: string }, full = false) => (
     <div className={`field ${full ? "full" : ""}`}>
@@ -265,25 +533,26 @@ function ProfileEditor({ analysis }: { analysis: boolean }) {
   return (
     <>
       <PageHeader title={analysis ? "Review your CV analysis" : "Make your profile yours"} subtitle={analysis ? "AI-assisted suggestions. Review and correct every detail before saving." : "Show your experience, your strengths, and where you want to go."} />
-      {analysis && <Notice>This is a fixed sample extraction for prototype review. It is not generated from an uploaded file.</Notice>}
+      {analysis && <Notice>These are AI-assisted suggestions from your CV. Only the professional details below will be added to your profile after you review and save them.</Notice>}
       {isDirty && <Notice>You have unsaved changes. Save before leaving to keep your updates.</Notice>}
+      {serverMessage && <Notice danger>{serverMessage}</Notice>}
       <form className="profile-editor" onSubmit={handleSubmit(save, invalid)} noValidate aria-busy={isSubmitting}>
         {Object.keys(errors).length > 0 && <Notice danger>Please correct the highlighted fields. Your changes are still here.</Notice>}
         <Card>
-          <h2>Personal details</h2>
-          <p className="muted">Your email belongs to account settings and cannot be changed here.</p>
+          <h2>{analysis ? "Professional overview" : "Personal details"}</h2>
+          <p className="muted">{analysis ? "Review the suggested headline, summary, experience, and education level." : "Your email belongs to account settings and cannot be changed here."}</p>
           <div className="form-grid">
-            {field("firstName", "First name *", <input id="firstName" {...register("firstName")} aria-invalid={!!errors.firstName} autoComplete="given-name" />, errors.firstName)}
-            {field("lastName", "Last name *", <input id="lastName" {...register("lastName")} aria-invalid={!!errors.lastName} autoComplete="family-name" />, errors.lastName)}
-            {field("email", "Email address", <input id="email" {...register("email")} disabled />)}
-            {field("phone", "Phone number", <input id="phone" {...register("phone")} aria-invalid={!!errors.phone} autoComplete="tel" />, errors.phone)}
-            {field("city", "City", <input id="city" {...register("city")} aria-invalid={!!errors.city} />, errors.city)}
-            {field("country", "Country code", <input id="country" {...register("country")} aria-invalid={!!errors.country} maxLength={2} placeholder="MA" />, errors.country)}
+            {!analysis && field("firstName", "First name *", <input id="firstName" {...register("firstName")} aria-invalid={!!errors.firstName} autoComplete="given-name" />, errors.firstName)}
+            {!analysis && field("lastName", "Last name *", <input id="lastName" {...register("lastName")} aria-invalid={!!errors.lastName} autoComplete="family-name" />, errors.lastName)}
+            {!analysis && field("email", "Email address", <input id="email" {...register("email")} disabled />)}
+            {!analysis && field("phone", "Phone number", <input id="phone" {...register("phone")} aria-invalid={!!errors.phone} autoComplete="tel" />, errors.phone)}
+            {!analysis && field("city", "City", <input id="city" {...register("city")} aria-invalid={!!errors.city} />, errors.city)}
+            {!analysis && field("country", "Country code", <input id="country" {...register("country")} aria-invalid={!!errors.country} maxLength={2} placeholder="MA" />, errors.country)}
             {field("title", "Professional headline", <input id="title" {...register("title")} aria-invalid={!!errors.title} />, errors.title)}
             {field("totalExperienceYears", "Total experience (years)", <input id="totalExperienceYears" inputMode="decimal" {...register("totalExperienceYears")} aria-invalid={!!errors.totalExperienceYears} />, errors.totalExperienceYears)}
             {field("educationLevel", "Highest education level", <select id="educationLevel" {...register("educationLevel")}>{educationLevels.map((value) => <option key={value} value={value}>{value ? labels[value] : "Not specified"}</option>)}</select>)}
             {field("summary", "Professional summary", <textarea id="summary" rows={5} {...register("summary")} aria-invalid={!!errors.summary} />, errors.summary, true)}
-            {field("visibility", "Profile visibility", <select id="visibility" {...register("visibility")}><option value="DISCOVERABLE">Visible to recruiters</option><option value="PRIVATE">Private</option></select>)}
+            {!analysis && field("visibility", "Profile visibility", <select id="visibility" {...register("visibility")}><option value="DISCOVERABLE">Visible to recruiters</option><option value="PRIVATE">Private</option></select>)}
           </div>
         </Card>
 
@@ -344,7 +613,7 @@ function ProfileEditor({ analysis }: { analysis: boolean }) {
           </CollectionItem>)}
         </Card>
 
-        <Card>
+        {!analysis && <Card>
           <h2>Job preferences</h2>
           <p className="muted">Empty preferences mean you are open to any option.</p>
           <CollectionHeader title="Preferred job titles" description="Roles you would like to explore." addLabel="Add title" onAdd={() => titles.append({ value: "" })} />
@@ -362,14 +631,14 @@ function ProfileEditor({ analysis }: { analysis: boolean }) {
             <fieldset><legend>Preferred work modes</legend>{(["ONSITE", "REMOTE", "HYBRID"] as const).map((value) => <label className="check-option" key={value}><input type="checkbox" value={value} {...register("preferredWorkModes")} />{labels[value]}</label>)}</fieldset>
             <fieldset><legend>Preferred contract types</legend>{(["FULL_TIME", "PART_TIME", "CONTRACT", "INTERNSHIP", "TEMPORARY"] as const).map((value) => <label className="check-option" key={value}><input type="checkbox" value={value} {...register("preferredContractTypes")} />{labels[value]}</label>)}</fieldset>
           </div>
-        </Card>
+        </Card>}
 
         <div className="form-actions sticky-actions">
-          <Button type="button" variant="secondary" onClick={() => isDirty ? setDiscarding(true) : navigate("/candidate/profile")}>Cancel</Button>
-          <Button type="submit" disabled={isSubmitting}>{analysis ? "Confirm reviewed profile" : "Save profile"}</Button>
+          <Button type="button" variant="secondary" onClick={() => isDirty ? setDiscarding(true) : navigate(cancelTo)}>Cancel</Button>
+          <Button type="submit" disabled={isSubmitting || update.isPending || correction.isPending}>{analysis ? "Save reviewed details" : update.isPending ? "Saving profile…" : "Save profile"}</Button>
         </div>
       </form>
-      {discarding && <Modal title="Discard unsaved changes?" confirm="Discard changes" onClose={() => setDiscarding(false)} onConfirm={() => navigate("/candidate/profile")}>Your edits will not be saved.</Modal>}
+      {discarding && <Modal title="Discard unsaved changes?" confirm="Discard changes" onClose={() => setDiscarding(false)} onConfirm={() => navigate(cancelTo)}>Your edits will not be saved.</Modal>}
     </>
   );
 }
@@ -378,16 +647,14 @@ function DetailList({ children }: { children: ReactNode }) {
   return <div className="profile-detail-list">{children}</div>;
 }
 
-export function CandidateProfileScreen({ edit = false, analysis = false }: { edit?: boolean; analysis?: boolean }) {
-  const { profile } = useDemo();
-  if (edit || analysis) return <ProfileEditor analysis={analysis} />;
+function ProfileSummary({ profile }: { profile: CandidateProfileDto }) {
   return (
     <>
       <PageHeader title="My profile" subtitle="The experience behind your next opportunity." action={<ActionLink to="/candidate/profile/edit">Edit profile</ActionLink>} />
       <Card className="profile-intro">
         <span className="avatar large">{profile.firstName[0]}{profile.lastName[0]}</span>
-        <div><h2>{profile.name}</h2><p>{profile.title || "No professional headline yet"}</p><span className="muted"><MapPin size={14} />{profile.city && profile.country ? `${profile.city}, ${profile.country}` : "Location not added"}</span></div>
-        <Badge>{labels[profile.visibility]}</Badge>
+        <div><h2>{profile.firstName} {profile.lastName}</h2><p>{profile.headline || "No professional headline yet"}</p><span className="muted"><MapPin size={14} />{profile.city && profile.country ? `${profile.city}, ${profile.country}` : "Location not added"}</span></div>
+        <Badge>{labels[profile.profileVisibility]}</Badge>
       </Card>
       <div className="detail-grid">
         <div className="stack">
@@ -398,9 +665,234 @@ export function CandidateProfileScreen({ edit = false, analysis = false }: { edi
         </div>
         <aside className="stack">
           <Card><h3>Contact details</h3><p>{profile.email}</p><p>{profile.phone || "No phone number added"}</p><h3>Languages</h3>{profile.languages.length ? profile.languages.map((item) => <span className="profile-line" key={item.name}>{item.name} — {labels[item.level]}</span>) : <span className="muted">No languages added</span>}</Card>
-          <Card><h3>Open to what’s next</h3><strong>Preferred roles</strong><p>{profile.preferredJobTitles.map((item) => item.value).join(", ") || "Any role"}</p><strong>Locations</strong><p>{profile.preferredLocations.map((item) => item.city ? `${item.city}, ${item.country}` : item.country).join(", ") || "Any location"}</p><strong>Work modes</strong><p>{profile.preferredWorkModes.map((item) => labels[item]).join(", ") || "Any work mode"}</p><strong>Contract types</strong><p>{profile.preferredContractTypes.map((item) => labels[item]).join(", ") || "Any contract type"}</p><ActionLink secondary to="/candidate/cvs">Manage my CVs</ActionLink></Card>
+          <Card><h3>Open to what’s next</h3><strong>Preferred roles</strong><p>{profile.preferredJobTitles.join(", ") || "Any role"}</p><strong>Locations</strong><p>{profile.preferredLocations.map((item) => item.city ? `${item.city}, ${item.country}` : item.country).join(", ") || "Any location"}</p><strong>Work modes</strong><p>{profile.preferredWorkModes.map((item) => labels[item]).join(", ") || "Any work mode"}</p><strong>Contract types</strong><p>{profile.preferredContractTypes.map((item) => labels[item]).join(", ") || "Any contract type"}</p><ActionLink secondary to="/candidate/cvs">Manage my CVs</ActionLink></Card>
         </aside>
       </div>
+    </>
+  );
+}
+
+function ConnectedCandidateProfile({ edit }: { edit: boolean }) {
+  const profile = useQuery({
+    queryKey: candidateProfileQueryKey,
+    queryFn: candidateApi.profile,
+  });
+  if (profile.isPending)
+    return (
+      <>
+        <PageHeader title={edit ? "Make your profile yours" : "My profile"} subtitle={edit ? "Show your experience, your strengths, and where you want to go." : "The experience behind your next opportunity."} />
+        <Card><p role="status">Loading your profile…</p></Card>
+      </>
+    );
+  if (profile.isError)
+    return (
+      <>
+        <PageHeader title={edit ? "Make your profile yours" : "My profile"} subtitle={edit ? "Show your experience, your strengths, and where you want to go." : "The experience behind your next opportunity."} />
+        <Notice danger>
+          Your profile could not be loaded. <Button type="button" variant="secondary" onClick={() => void profile.refetch()}>Retry</Button>
+        </Notice>
+      </>
+    );
+  return edit ? <ProfileEditor analysis={false} profile={profile.data} /> : <ProfileSummary profile={profile.data} />;
+}
+
+export function CandidateProfileScreen({ edit = false, analysis = false }: { edit?: boolean; analysis?: boolean }) {
+  if (analysis) return <ConnectedAnalysis />;
+  return <ConnectedCandidateProfile edit={edit} />;
+}
+
+function analysisProfile(
+  profile: CandidateProfileDto,
+  professional: ProfessionalInput,
+  version: number,
+): CandidateProfileDto {
+  return {
+    ...profile,
+    version,
+    headline: professional.headline,
+    summary: professional.summary,
+    totalExperienceYears: professional.totalExperienceYears,
+    educationLevel: professional.educationLevel,
+    skills: professional.skills.map((item, index) => ({
+      ...item,
+      id: `analysis-skill-${index}`,
+      source: "AI" as const,
+    })),
+    experiences: professional.experiences.map((item, index) => ({
+      ...item,
+      id: `analysis-experience-${index}`,
+    })),
+    education: professional.education.map((item, index) => ({
+      ...item,
+      id: `analysis-education-${index}`,
+    })),
+    certifications: professional.certifications.map((item, index) => ({
+      ...item,
+      id: `analysis-certification-${index}`,
+    })),
+    languages: professional.languages.map((item, index) => ({
+      ...item,
+      id: `analysis-language-${index}`,
+    })),
+  };
+}
+
+function pollingInterval(review: AnalysisReview | undefined, updateCount: number) {
+  if (!review || !["PENDING", "PROCESSING"].includes(review.latest.status)) return false;
+  return Math.min(3_000 * 2 ** Math.max(0, updateCount - 1), 15_000);
+}
+
+function ConnectedAnalysis() {
+  const { id = "" } = useParams();
+  const [searchParams] = useSearchParams();
+  const selectedAnalysisId = searchParams.get("analysisId");
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [actionError, setActionError] = useState("");
+  const cvPath = `/candidate/cvs/${id}`;
+  const review = useQuery({
+    queryKey: cvKeys.analysis(id, selectedAnalysisId),
+    queryFn: () => cvApi.analysis(id, selectedAnalysisId),
+    enabled: Boolean(id),
+    refetchInterval: (query) =>
+      pollingInterval(query.state.data, query.state.dataUpdateCount),
+  });
+  const cv = useQuery({
+    queryKey: cvKeys.detail(id),
+    queryFn: () => cvApi.detail(id),
+    enabled: Boolean(id),
+  });
+  const profile = useQuery({
+    queryKey: candidateProfileQueryKey,
+    queryFn: candidateApi.profile,
+    enabled: review.data?.latest.status === "COMPLETED",
+  });
+  const reanalysis = useMutation({
+    mutationFn: cvApi.reanalyze,
+    onSuccess: async (attempt) => {
+      setActionError("");
+      await queryClient.invalidateQueries({ queryKey: cvKeys.all });
+      navigate(`/candidate/cvs/${id}/analysis?analysisId=${encodeURIComponent(attempt.id)}`, {
+        replace: true,
+      });
+    },
+    onError: async (error) => {
+      if (error instanceof ApiError && error.code === "ANALYSIS_IN_PROGRESS") {
+        setActionError("This CV already has an analysis in progress. The current status has been refreshed.");
+        await queryClient.invalidateQueries({ queryKey: cvKeys.all });
+        if (selectedAnalysisId) navigate(`/candidate/cvs/${id}/analysis`, { replace: true });
+        return;
+      }
+      setActionError(
+        error instanceof ApiError
+          ? error.message
+          : "Analysis could not be started. Your CV and profile are unchanged.",
+      );
+    },
+  });
+
+  useEffect(() => {
+    if (review.data?.latest.status === "COMPLETED")
+      void queryClient.invalidateQueries({ queryKey: matchingKeys.all });
+  }, [queryClient, review.data?.latest.id, review.data?.latest.status]);
+
+  if (review.isPending || cv.isPending) {
+    return (
+      <>
+        <PageHeader title="CV analysis" subtitle="AI-assisted extraction runs in the background while the rest of RecruitAI stays available." />
+        <Card className="form-card analysis-state-card"><p role="status">Loading analysis status…</p></Card>
+      </>
+    );
+  }
+  if (!review.data || !cv.data) {
+    return (
+      <>
+        <PageHeader title="CV analysis" subtitle="AI-assisted extraction runs in the background while the rest of RecruitAI stays available." />
+        <Notice danger>
+          This analysis could not be loaded. <Button type="button" variant="secondary" onClick={() => void Promise.all([review.refetch(), cv.refetch()])}>Retry</Button>
+        </Notice>
+        <ActionLink secondary to={cvPath}>Back to CV details</ActionLink>
+      </>
+    );
+  }
+
+  const latest = review.data.latest;
+  const canReanalyze = cv.data.capabilities.canReanalyze && !reanalysis.isPending;
+
+  if (latest.status === "COMPLETED" && latest.result) {
+    if (profile.isPending) {
+      return (
+        <>
+          <PageHeader title="Review your CV analysis" subtitle="AI-assisted suggestions. Review and correct every detail before saving." />
+          <Card><p role="status">Loading your review form…</p></Card>
+        </>
+      );
+    }
+    if (!profile.data) {
+      return (
+        <>
+          <PageHeader title="Review your CV analysis" subtitle="AI-assisted suggestions. Review and correct every detail before saving." />
+          <Notice danger>Your profile could not be loaded. <Button type="button" variant="secondary" onClick={() => void profile.refetch()}>Retry</Button></Notice>
+        </>
+      );
+    }
+    return (
+      <>
+        {actionError && <Notice danger>{actionError}</Notice>}
+        <Notice>
+          <div className="notice-content">
+            <strong>Analysis completed</strong>
+            <span>Reviewing these suggestions does not change your profile until you save.</span>
+          </div>
+          <Button type="button" variant="secondary" disabled={!canReanalyze} onClick={() => reanalysis.mutate(cv.data)}><RefreshCw size={16} />{reanalysis.isPending ? "Starting analysis…" : "Run analysis again"}</Button>
+        </Notice>
+        <ProfileEditor
+          key={latest.id}
+          analysis
+          profile={analysisProfile(profile.data, latest.result, review.data.profileVersion)}
+          analysisId={latest.id}
+          cvId={id}
+          cancelTo={cvPath}
+        />
+      </>
+    );
+  }
+
+  const pending = latest.status === "PENDING";
+  const processing = latest.status === "PROCESSING";
+  const previous = review.data.lastCompleted;
+  return (
+    <>
+      <PageHeader
+        title="CV analysis"
+        subtitle="AI-assisted extraction runs in the background while the rest of RecruitAI stays available."
+      />
+      {actionError && <Notice danger>{actionError}</Notice>}
+      <Card className="form-card analysis-state-card">
+        <div className="section-heading">
+          <h2>{pending ? "Waiting to begin" : processing ? "Reviewing your CV" : "Analysis is temporarily unavailable"}</h2>
+          <Badge>{latest.status.charAt(0) + latest.status.slice(1).toLowerCase()}</Badge>
+        </div>
+        {pending || processing ? (
+          <>
+            <progress max={100} aria-label="Analysis in progress" />
+            <p>{pending ? "Your CV is queued for analysis." : "We’re extracting professional experience, education, skills, certifications, and languages."}</p>
+            <p className="muted">There is no need to keep this page open. Your CV remains available for non-AI actions{processing ? ", and your confirmed profile hasn't changed" : ""}.</p>
+          </>
+        ) : (
+          <Notice danger>
+            {latest.failure?.message ?? "Analysis could not be completed. Your CV and any profile details you already confirmed are safe."}
+          </Notice>
+        )}
+        <div className="form-actions analysis-actions">
+          <ActionLink secondary to={cvPath}>Back to CV details</ActionLink>
+          <ActionLink secondary to="/candidate/jobs">Explore jobs</ActionLink>
+          {previous && <ActionLink secondary to={`/candidate/cvs/${id}/analysis?analysisId=${encodeURIComponent(previous.id)}`}>Review previous result</ActionLink>}
+          {latest.status === "FAILED" && latest.failure?.retryable && (
+            <Button type="button" disabled={!canReanalyze} onClick={() => reanalysis.mutate(cv.data)}><RefreshCw size={16} />{reanalysis.isPending ? "Starting analysis…" : "Retry analysis"}</Button>
+          )}
+        </div>
+      </Card>
     </>
   );
 }

@@ -10,4 +10,5 @@ public interface UserAccountService {
     UserAccount create(CreateUserCommand command);
     UserAccount updatePasswordAndIncrementSecurityVersion(UUID id, String passwordHash, Instant now);
     UserAccount markEmailVerified(UUID id, Instant now);
+    UserAccount updateIdentity(UUID id, String firstName, String lastName, Instant now);
 }

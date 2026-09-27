@@ -99,9 +99,6 @@ a:hover {
   outline: 2px solid var(--color-focus);
   outline-offset: 3px;
 }
-h1:focus {
-  outline: none;
-}
 h1,
 h2,
 h3,
@@ -686,6 +683,9 @@ small,
   gap: 16px;
   margin-bottom: 32px;
 }
+.dashboard-state-card {
+  margin-bottom: 32px;
+}
 .job-card {
   padding: 20px;
 }
@@ -767,6 +767,15 @@ small,
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
+}
+.skill-fit {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.skill-fit > div {
+  display: grid;
+  gap: 6px;
 }
 .chip {
   background: var(--color-surface-subtle);
@@ -1178,6 +1187,13 @@ select[aria-invalid="true"] {
   flex-shrink: 0;
   margin-top: 3px;
 }
+.notice-body {
+  flex: 1;
+  min-width: 0;
+}
+.notice-body > :last-child {
+  margin-bottom: 0;
+}
 .notice a {
   text-decoration: underline;
 }
@@ -1221,6 +1237,29 @@ select[aria-invalid="true"] {
   display: flex;
   flex-direction: column;
   gap: 24px;
+}
+.analysis-preview-control {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.analysis-preview-control select {
+  width: auto;
+  min-width: 220px;
+}
+.notice-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.analysis-state-card progress {
+  width: 100%;
+  margin: 12px 0;
+}
+.analysis-actions {
+  flex-wrap: wrap;
 }
 .profile-editor > .card {
   margin: 0;
@@ -1335,6 +1374,21 @@ select[aria-invalid="true"] {
   margin: 0 0 8px;
   font-size: 14px;
 }
+.candidate-fit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.document-preview {
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface-subtle);
+}
+.document-preview h3 {
+  overflow-wrap: anywhere;
+}
 .file-icon {
   color: var(--color-action);
   background: var(--color-action-soft);
@@ -1378,6 +1432,34 @@ select[aria-invalid="true"] {
   outline: 2px solid var(--color-focus);
   outline-offset: 3px;
 }
+.upload-progress {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface-subtle);
+}
+.upload-progress p {
+  margin: 8px 0 0;
+}
+.metadata-list {
+  margin: 20px 0 24px;
+}
+.metadata-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.metadata-list dt {
+  color: var(--color-text-secondary);
+}
+.metadata-list dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
 .state-select {
   display: block;
   margin-bottom: 24px;
@@ -1401,6 +1483,9 @@ hr {
 }
 .table-scroll {
   overflow-x: auto;
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+  scrollbar-gutter: stable;
 }
 table {
   border-collapse: collapse;
@@ -1538,6 +1623,8 @@ dialog {
   background: var(--color-surface);
   color: var(--color-text);
   box-shadow: var(--shadow-float);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
 }
 dialog::backdrop {
   background: var(--overlay);
@@ -1886,6 +1973,10 @@ dialog > .actions {
   }
   .page-heading > .actions {
     margin-top: 16px;
+    width: 100%;
+  }
+  .page-heading > .actions > .button {
+    width: 100%;
   }
   .page-heading p {
     font-size: 14px;
@@ -1996,6 +2087,14 @@ dialog > .actions {
     grid-template-columns: 1fr;
     gap: 16px;
   }
+  .analysis-preview-control {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .analysis-preview-control select {
+    width: 100%;
+    min-width: 0;
+  }
   .collection-heading {
     align-items: stretch;
     flex-direction: column;
@@ -2043,6 +2142,9 @@ dialog > .actions {
   }
   .filter-bar > .ghost {
     padding-inline: 8px;
+  }
+  .filter-bar > .button {
+    flex: 1 1 100%;
   }
   .profile-intro {
     flex-wrap: wrap;
@@ -2162,17 +2264,25 @@ dialog > .actions {
     padding: 16px;
   }
   .table-scroll:after {
-    content: "Scroll to view more →";
+    content: "";
+    position: sticky;
     display: block;
-    color: var(--color-text-secondary);
-    font-size: 12px;
-    padding: 8px 16px;
+    left: calc(100% - 12px);
+    bottom: 0;
+    width: 12px;
+    height: 4px;
+    background: var(--color-action-tint);
+    border-radius: 100px;
   }
   .job-grid .job-top {
     flex-wrap: nowrap;
   }
   .job-grid .job-identity {
     min-width: 0;
+  }
+  .standalone {
+    margin: 32px auto;
+    padding: 0 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -1,9 +1,44 @@
 export type Role = "candidate" | "recruiter" | "company-admin" | "admin";
+export type ApplicationStatus =
+  | "Submitted"
+  | "Under review"
+  | "Shortlisted"
+  | "Interview"
+  | "Accepted"
+  | "Rejected"
+  | "Withdrawn";
+export type Application = {
+  id: string;
+  jobId: string;
+  name: string;
+  status: ApplicationStatus;
+  date: string;
+  cvId: string;
+  cv: string;
+  coverLetter: string | null;
+};
+export type ApplicationHistoryEntry = {
+  status: ApplicationStatus;
+  date: string;
+  actor: string;
+  actorRole: "Candidate" | "Recruiter" | "Company administrator";
+};
 export const roles: Record<Role, string> = {
   candidate: "Candidate",
   recruiter: "Recruiter",
   "company-admin": "Company administrator",
   admin: "Platform administrator",
+};
+export type JobStatus = "Draft" | "Published" | "Closed" | "Archived";
+export type JobSkill = {
+  name: string;
+  required: boolean;
+  weight: number;
+};
+export type JobLanguage = {
+  name: string;
+  level: "Beginner" | "Intermediate" | "Advanced" | "Fluent" | "Native";
+  required: boolean;
 };
 export type Job = {
   id: string;
@@ -17,9 +52,17 @@ export type Job = {
   score: number;
   skills: string[];
   missing: string[];
-  status: string;
+  status: JobStatus;
   description: string;
   components: number[];
+  country: string;
+  minimumExperienceYears: number | null;
+  educationLevel: string;
+  applicationDeadline: string;
+  publishedAt: string | null;
+  optionalSkills: string[];
+  skillRequirements: JobSkill[];
+  languages: JobLanguage[];
 };
 export type CandidateSkill = {
   name: string;
@@ -94,6 +137,21 @@ export const initialJobs: Job[] = [
     description:
       "Build reliable services that help thousands of businesses work better. Join a thoughtful engineering team, take ownership of backend features, and make a meaningful contribution from day one.",
     components: [100, 100, 100, 100, 100, 50],
+    country: "Morocco",
+    minimumExperienceYears: 2,
+    educationLevel: "Bachelor’s degree or equivalent experience",
+    applicationDeadline: "2026-10-30",
+    publishedAt: "2026-09-20",
+    optionalSkills: ["Docker"],
+    skillRequirements: [
+      { name: "Java", required: true, weight: 1 },
+      { name: "Spring Boot", required: true, weight: 1 },
+      { name: "REST API", required: true, weight: 1 },
+      { name: "MySQL", required: true, weight: 1 },
+      { name: "Git", required: true, weight: 1 },
+      { name: "Docker", required: false, weight: 1 },
+    ],
+    languages: [{ name: "English", level: "Intermediate", required: true }],
   },
   {
     id: "2",
@@ -111,6 +169,22 @@ export const initialJobs: Job[] = [
     description:
       "Bring useful digital products to life with a collaborative product team. Work across modern web interfaces and dependable backend services.",
     components: [40, 100, 100, 100, 100, 20],
+    country: "Morocco",
+    minimumExperienceYears: 2,
+    educationLevel: "Bachelor’s degree",
+    applicationDeadline: "2026-11-12",
+    publishedAt: "2026-09-18",
+    optionalSkills: ["Docker"],
+    skillRequirements: [
+      { name: "Spring Boot", required: true, weight: 1 },
+      { name: "PostgreSQL", required: true, weight: 1 },
+      { name: "React", required: true, weight: 1 },
+      { name: "Docker", required: false, weight: 1 },
+    ],
+    languages: [
+      { name: "French", level: "Advanced", required: true },
+      { name: "English", level: "Intermediate", required: false },
+    ],
   },
   {
     id: "3",
@@ -128,6 +202,19 @@ export const initialJobs: Job[] = [
     description:
       "Turn complex datasets into clear insights. Partner with analysts and product teams to help customers make informed decisions.",
     components: [20, 30, 50, 0, 100, 0],
+    country: "Morocco",
+    minimumExperienceYears: 1,
+    educationLevel: "Bachelor’s degree",
+    applicationDeadline: "2026-10-18",
+    publishedAt: "2026-09-16",
+    optionalSkills: ["Power BI"],
+    skillRequirements: [
+      { name: "SQL", required: true, weight: 1 },
+      { name: "Python", required: true, weight: 1 },
+      { name: "Pandas", required: true, weight: 1 },
+      { name: "Power BI", required: false, weight: 1 },
+    ],
+    languages: [{ name: "French", level: "Advanced", required: true }],
   },
   {
     id: "4",
@@ -145,6 +232,19 @@ export const initialJobs: Job[] = [
     description:
       "Learn alongside experienced engineers while building practical tools for our customers.",
     components: [80, 100, 100, 100, 100, 0],
+    country: "Morocco",
+    minimumExperienceYears: 0,
+    educationLevel: "Bachelor’s degree in progress",
+    applicationDeadline: "2026-11-30",
+    publishedAt: null,
+    optionalSkills: ["Docker"],
+    skillRequirements: [
+      { name: "Java", required: true, weight: 1 },
+      { name: "Git", required: true, weight: 1 },
+      { name: "REST API", required: false, weight: 1 },
+      { name: "Docker", required: false, weight: 1 },
+    ],
+    languages: [{ name: "French", level: "Intermediate", required: false }],
   },
 ];
 export const profileDefaults: CandidateProfile = {
@@ -207,14 +307,17 @@ export const profileDefaults: CandidateProfile = {
   preferredContractTypes: ["FULL_TIME"],
   visibility: "DISCOVERABLE",
 };
-export const initialApplications = [
+export const initialApplications: Application[] = [
   {
     id: "1",
     jobId: "1",
     name: "Amine Bennani",
     status: "Interview",
     date: "18 Sep 2026",
+    cvId: "1",
     cv: "Amine_Bennani_CV.pdf",
+    coverLetter:
+      "I’m excited by the opportunity to build reliable services with Atlas Technologies and contribute my Java and Spring Boot experience.",
   },
   {
     id: "2",
@@ -222,7 +325,9 @@ export const initialApplications = [
     name: "Amine Bennani",
     status: "Under review",
     date: "16 Sep 2026",
+    cvId: "1",
     cv: "Amine_Bennani_CV.pdf",
+    coverLetter: null,
   },
 ];
 export const candidates = [
@@ -233,6 +338,15 @@ export const candidates = [
     city: "Casablanca",
     score: 95,
     experience: "2 years",
+    experienceYears: 2,
+    educationLevel: "Bachelor",
+    applicationStatus: "Interview",
+    matchedSkills: ["Java", "Spring Boot", "REST API", "MySQL", "Git"],
+    missingRequiredSkills: [],
+    missingOptionalSkills: ["Docker"],
+    components: [100, 100, 100, 100, 100, 50],
+    applicationId: "1",
+    submittedCv: "Amine_Bennani_CV.pdf",
   },
   {
     id: "2",
@@ -241,6 +355,15 @@ export const candidates = [
     city: "Rabat",
     score: 88,
     experience: "3 years",
+    experienceYears: 3,
+    educationLevel: "Master",
+    applicationStatus: "None",
+    matchedSkills: ["Java", "Spring Boot", "REST API", "Git"],
+    missingRequiredSkills: ["MySQL"],
+    missingOptionalSkills: ["Docker"],
+    components: [80, 100, 100, 100, 60, 70],
+    applicationId: null,
+    submittedCv: null,
   },
   {
     id: "3",
@@ -249,5 +372,14 @@ export const candidates = [
     city: "Casablanca",
     score: 82,
     experience: "2 years",
+    experienceYears: 2,
+    educationLevel: "Bachelor",
+    applicationStatus: "Under review",
+    matchedSkills: ["Java", "REST API", "Git"],
+    missingRequiredSkills: ["Spring Boot", "MySQL"],
+    missingOptionalSkills: ["Docker"],
+    components: [60, 100, 100, 100, 100, 50],
+    applicationId: "3",
+    submittedCv: "Youssef_Alami_CV.pdf",
   },
 ];

@@ -25,4 +25,8 @@ public final class AuthDtos {
     public record AuthConfig(boolean emailVerificationEnabled,String termsVersion,int passwordMinCharacters,int passwordMaxUtf8Bytes) {}
     public record Acknowledgement(String message) {}
     public record CsrfResponse(String token,String headerName) {}
+    public record AcceptInvitationRequest(@NotBlank String token,
+            @Size(max=100) String firstName,@Size(max=100) String lastName,
+            String password,Boolean termsAccepted,String termsVersion) {}
+    public record InvitationAcceptanceResponse(MembershipContext membership,String nextStep) {}
 }

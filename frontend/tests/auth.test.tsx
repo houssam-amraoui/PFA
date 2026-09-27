@@ -74,9 +74,22 @@ describe("authentication API integration", () => {
 
   it("signs in from backend claims and routes to the claimed dashboard", async () => {
     const user = userEvent.setup();
+    let loginCompleted = false;
+    let postLoginCsrfRequests = 0;
     vi.mocked(fetch).mockImplementation(async (input, init) => {
       const path = new URL(String(input), "https://test.invalid").pathname;
-      if (path.endsWith("/auth/login")) return json(tokenFor("recruiter"));
+      if (path.endsWith("/auth/login")) {
+        loginCompleted = true;
+        return json(tokenFor("recruiter"));
+      }
+      if (path.endsWith("/auth/csrf") && loginCompleted) {
+        postLoginCsrfRequests += 1;
+        return json({ token: "post-login-csrf", headerName: "X-CSRF-TOKEN" });
+      }
+      if (path.endsWith("/mutation")) {
+        expect(new Headers(init?.headers).get("X-CSRF-TOKEN")).toBe("post-login-csrf");
+        return empty();
+      }
       return defaultApi(String(input), init);
     });
     open("/sign-in", null);
@@ -85,6 +98,8 @@ describe("authentication API integration", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("heading", { name: /Good people build great things/ })).toBeVisible();
     expect(screen.queryByLabelText("Preview role")).not.toBeInTheDocument();
+    await apiRequest<void>("/mutation", { method: "POST" });
+    expect(postLoginCsrfRequests).toBe(1);
   });
 
   it("restores a session through one refresh request", async () => {

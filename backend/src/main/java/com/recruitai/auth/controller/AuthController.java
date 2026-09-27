@@ -50,6 +50,14 @@ public class AuthController {
     public Acknowledgement resend(@Valid @RequestBody ResendVerificationRequest request,HttpServletRequest servlet){
         limits.recovery(key(servlet,request.email()));return auth.resendVerification(request.email());
     }
+    @PostMapping("/accept-invitation")
+    public ResponseEntity<InvitationAcceptanceResponse> acceptInvitation(
+            @AuthenticationPrincipal AuthenticatedUser principal,
+            @Valid @RequestBody AcceptInvitationRequest request){
+        InvitationAcceptanceResponse result=auth.acceptInvitation(principal==null?null:principal.userId(),request);
+        return ResponseEntity.created(java.net.URI.create("/api/v1/companies/"+result.membership().companyId()
+                +"/members/"+result.membership().id())).body(result);
+    }
     private void writeCookie(HttpServletResponse response,AuthService.IssuedSession session){
         long seconds=Math.max(0,Duration.between(java.time.Instant.now(),session.refreshExpiresAt()).toSeconds());
         ResponseCookie cookie=ResponseCookie.from(COOKIE,session.refreshToken()).httpOnly(true).secure(properties.secureCookie())

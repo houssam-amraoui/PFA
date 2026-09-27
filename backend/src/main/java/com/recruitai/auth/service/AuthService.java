@@ -5,6 +5,7 @@ import com.recruitai.auth.dto.AuthDtos.*;
 import com.recruitai.auth.entity.*;
 import com.recruitai.auth.repository.*;
 import com.recruitai.common.exception.ApiException;
+import com.recruitai.company.api.*;
 import com.recruitai.user.api.*;
 import java.nio.charset.StandardCharsets;
 import java.time.*;
@@ -23,11 +24,16 @@ public class AuthService {
     private final UserAccountService users; private final AuthSessionRepository sessions; private final RefreshTokenRepository refreshTokens;
     private final AccountTokenRepository accountTokens; private final PasswordEncoder passwords; private final TokenSecrets secrets;
     private final JwtService jwt; private final AuthProperties properties; private final Clock clock; private final ApplicationEventPublisher events;
+    private final CompanyMembershipReader companyMemberships;
+    private final CompanyInvitationAcceptance companyInvitations;
     public AuthService(UserAccountService users,AuthSessionRepository sessions,RefreshTokenRepository refreshTokens,
             AccountTokenRepository accountTokens,PasswordEncoder passwords,TokenSecrets secrets,JwtService jwt,
-            AuthProperties properties,Clock clock,ApplicationEventPublisher events){
+            AuthProperties properties,Clock clock,ApplicationEventPublisher events,
+            CompanyMembershipReader companyMemberships,CompanyInvitationAcceptance companyInvitations){
         this.users=users;this.sessions=sessions;this.refreshTokens=refreshTokens;this.accountTokens=accountTokens;
         this.passwords=passwords;this.secrets=secrets;this.jwt=jwt;this.properties=properties;this.clock=clock;this.events=events;
+        this.companyMemberships=companyMemberships;
+        this.companyInvitations=companyInvitations;
     }
     public AuthConfig config(){return new AuthConfig(properties.emailVerificationEnabled(),properties.termsVersion(),properties.passwordMinCharacters(),properties.passwordMaxUtf8Bytes());}
     @Transactional
@@ -104,6 +110,35 @@ public class AuthService {
         requireVerificationEnabled();users.findByNormalizedEmail(normalizeEmail(email)).filter(UserAccount::enabled).filter(u->!u.emailVerified())
                 .ifPresent(user->issueAccountToken(user,AccountTokenPurpose.EMAIL_VERIFICATION,properties.verificationTokenLifetime()));return new Acknowledgement(ACK);
     }
+    @Transactional
+    public InvitationAcceptanceResponse acceptInvitation(UUID authenticatedUserId,AcceptInvitationRequest request){
+        CompanyInvitationAcceptance.InvitationTarget target=companyInvitations.inspect(request.token());
+        UserAccount user;
+        Instant now=clock.instant();
+        if(authenticatedUserId==null){
+            if(users.findByNormalizedEmail(target.email()).isPresent()){
+                throw new ApiException(HttpStatus.CONFLICT,"ACCOUNT_LOGIN_REQUIRED","Sign in to accept this invitation.");
+            }
+            validateNewInvitationAccount(request);
+            try{
+                user=users.create(new CreateUserCommand(request.firstName().trim(),request.lastName().trim(),target.email(),
+                        passwords.encode(request.password()),UserRole.RECRUITER,now,request.termsVersion(),now));
+            }catch(DataIntegrityViolationException exception){
+                throw new ApiException(HttpStatus.CONFLICT,"ACCOUNT_LOGIN_REQUIRED","Sign in to accept this invitation.");
+            }
+        }else{
+            if(request.firstName()!=null||request.lastName()!=null||request.password()!=null
+                    ||request.termsAccepted()!=null||request.termsVersion()!=null){
+                throw new ApiException(HttpStatus.BAD_REQUEST,"VALIDATION_ERROR",
+                        "Authenticated invitation acceptance accepts only the token.");
+            }
+            user=users.findById(authenticatedUserId).filter(UserAccount::enabled).orElseThrow(this::sessionExpired);
+        }
+        CompanyInvitationAcceptance.AcceptedMembership accepted=companyInvitations.accept(request.token(),user.id());
+        MembershipContext membership=new MembershipContext(accepted.id(),accepted.companyId(),UserRole.RECRUITER,
+                accepted.active(),accepted.verificationStatus().name());
+        return new InvitationAcceptanceResponse(membership,"SIGN_IN");
+    }
     @Transactional(readOnly=true)
     public boolean validSession(UUID sessionId,UUID userId,long securityVersion){
         Instant now=clock.instant();return sessions.findById(sessionId).filter(s->s.userId().equals(userId)&&s.activeAt(now)).isPresent()
@@ -114,9 +149,23 @@ public class AuthService {
         return new IssuedSession(new TokenResponse(jwt.issue(user,session.id()),"Bearer",properties.accessTokenLifetime().toSeconds(),view(user)),raw,expiry);
     }
     private SessionView view(UserAccount u){
-        boolean setup=u.role()==UserRole.COMPANY_ADMIN;List<String> permissions=switch(u.role()){
-            case COMPANY_ADMIN->List.of("CREATE_COMPANY");case PLATFORM_ADMIN->List.of("ADMINISTER_PLATFORM");default->List.of();};
-        return new SessionView(new UserIdentity(u.id(),u.firstName(),u.lastName(),u.email(),u.role(),u.enabled(),u.emailVerified(),u.version()),null,setup,permissions);
+        Optional<CompanyMembershipSnapshot> found=companyMemberships.findByUserId(u.id());
+        MembershipContext membership=found.map(value->new MembershipContext(value.id(),value.companyId(),
+                value.role()==MembershipRole.COMPANY_ADMIN?UserRole.COMPANY_ADMIN:UserRole.RECRUITER,
+                value.active(),value.verificationStatus().name())).orElse(null);
+        boolean setup=u.role()==UserRole.COMPANY_ADMIN&&found.isEmpty();
+        List<String> permissions=permissions(u,found.orElse(null));
+        return new SessionView(new UserIdentity(u.id(),u.firstName(),u.lastName(),u.email(),u.role(),u.enabled(),u.emailVerified(),u.version()),membership,setup,permissions);
+    }
+    private static List<String> permissions(UserAccount user,CompanyMembershipSnapshot membership){
+        if(user.role()==UserRole.PLATFORM_ADMIN)return List.of("ADMINISTER_PLATFORM");
+        if(user.role()==UserRole.COMPANY_ADMIN&&membership==null)return List.of("CREATE_COMPANY");
+        if(membership==null||!membership.active()||!membership.role().name().equals(user.role().name()))return List.of();
+        List<String> values=new ArrayList<>();
+        if(user.role()==UserRole.COMPANY_ADMIN){values.add("EDIT_COMPANY");values.add("MANAGE_MEMBERS");}
+        values.add("MANAGE_JOBS");values.add("MANAGE_APPLICATIONS");
+        if(membership.verificationStatus()==VerificationStatus.VERIFIED)values.add("DISCOVER_CANDIDATES");
+        return List.copyOf(values);
     }
     private void issueAccountToken(UserAccount user,AccountTokenPurpose purpose,Duration lifetime){
         Instant now=clock.instant();accountTokens.revokeLive(user.id(),purpose,now);String raw=secrets.create();
@@ -130,4 +179,12 @@ public class AuthService {
     private ApiException sessionExpired(){return new ApiException(HttpStatus.UNAUTHORIZED,"SESSION_EXPIRED","The session is invalid or expired.");}
     private ApiException invalidToken(){return new ApiException(HttpStatus.BAD_REQUEST,"INVALID_TOKEN","The token is invalid or expired.");}
     public static String normalizeEmail(String email){return email.trim().toLowerCase(Locale.ROOT);}
+    private void validateNewInvitationAccount(AcceptInvitationRequest request){
+        if(request.firstName()==null||request.firstName().isBlank()||request.lastName()==null||request.lastName().isBlank()
+                ||request.password()==null||!Boolean.TRUE.equals(request.termsAccepted())
+                ||request.termsVersion()==null||!properties.termsVersion().equals(request.termsVersion())){
+            throw new ApiException(HttpStatus.BAD_REQUEST,"VALIDATION_ERROR","Complete the required invitation fields.");
+        }
+        validatePassword(request.password());
+    }
 }

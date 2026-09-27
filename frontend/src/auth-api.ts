@@ -98,6 +98,25 @@ async function responseError(response: Response) {
   );
 }
 
+function xhrError(xhr: XMLHttpRequest) {
+  let problem: ApiProblem = {};
+  try {
+    problem = typeof xhr.response === "string"
+      ? (JSON.parse(xhr.response) as ApiProblem)
+      : ((xhr.response ?? {}) as ApiProblem);
+  } catch {
+    // Non-JSON infrastructure failures still become a safe client error.
+  }
+  const retryAfter = Number(xhr.getResponseHeader("Retry-After"));
+  return new ApiError(
+    xhr.status,
+    problem.code ?? "REQUEST_FAILED",
+    problem.detail ?? "The request could not be completed. Please try again.",
+    problem.fieldErrors ?? [],
+    Number.isFinite(retryAfter) ? retryAfter : undefined,
+  );
+}
+
 async function csrf() {
   csrfPromise ??= fetch(`${apiBase}/auth/csrf`, {
     credentials: "include",
@@ -184,8 +203,72 @@ export async function apiRequest<T>(
   }
 }
 
+export async function apiBlobRequest(path: string): Promise<Blob> {
+  const request = async () => {
+    const headers = new Headers({ Accept: "application/pdf, application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+    const response = await fetch(`${apiBase}${path}`, {
+      headers,
+      credentials: "include",
+    });
+    if (!response.ok) throw await responseError(response);
+    return response.blob();
+  };
+  try {
+    return await request();
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401 && accessToken) {
+      await refreshAccessToken();
+      return request();
+    }
+    throw error;
+  }
+}
+
+export async function apiMultipartUpload<T>(
+  path: string,
+  file: File,
+  onProgress: (percent: number) => void,
+  signal: AbortSignal,
+): Promise<T> {
+  const antiCsrf = await csrf();
+  if (signal.aborted) throw new DOMException("Upload cancelled", "AbortError");
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const abort = () => xhr.abort();
+    signal.addEventListener("abort", abort, { once: true });
+    xhr.open("POST", `${apiBase}${path}`);
+    xhr.withCredentials = true;
+    xhr.responseType = "json";
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.setRequestHeader(antiCsrf.headerName, antiCsrf.token);
+    if (accessToken) xhr.setRequestHeader("Authorization", `Bearer ${accessToken}`);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable)
+        onProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
+    };
+    xhr.onload = () => {
+      signal.removeEventListener("abort", abort);
+      if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.response as T);
+      else reject(xhrError(xhr));
+    };
+    xhr.onerror = () => {
+      signal.removeEventListener("abort", abort);
+      reject(new ApiError(0, "NETWORK_ERROR", "The upload could not reach the server. Please try again."));
+    };
+    xhr.onabort = () => {
+      signal.removeEventListener("abort", abort);
+      reject(new DOMException("Upload cancelled", "AbortError"));
+    };
+    const body = new FormData();
+    body.append("file", file);
+    xhr.send(body);
+  });
+}
+
 export const authApi = {
   config: () => apiRequest<AuthConfig>("/auth/config"),
+  me: () => apiRequest<SessionView>("/auth/me"),
   register: (request: {
     firstName: string;
     lastName: string;
@@ -205,7 +288,10 @@ export const authApi = {
       "/auth/login",
       { method: "POST", body: JSON.stringify({ email, password }) },
       false,
-    ),
+    ).then((response) => {
+      csrfPromise = null;
+      return response;
+    }),
   logout: () => rawRequest<void>("/auth/logout", { method: "POST" }, false),
   forgotPassword: (email: string) =>
     rawRequest<{ message: string }>(
