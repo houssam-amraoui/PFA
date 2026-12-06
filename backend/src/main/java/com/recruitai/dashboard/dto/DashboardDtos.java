@@ -18,10 +18,10 @@ public final class DashboardDtos {
     public record CandidateDashboard(Instant asOf, ProfileSummary profile,
             CvDashboardAccess.Summary cvs, MatchingDashboardAccess.Summary recommendations,
             ApplicationDashboardAccess.CandidateSummary applications,
-            InterviewDashboardAccess.Summary interviews, long unreadNotificationCount) {}
+            InterviewDashboardAccess.Summary interviews) {}
 
     public record CompanySummary(UUID id, String name, VerificationStatus verificationStatus) {}
     public record CompanyDashboard(Instant asOf, CompanySummary company,
             JobDashboardAccess.Summary jobs, ApplicationDashboardAccess.CompanySummary applications,
-            InterviewDashboardAccess.Summary interviews, long unreadNotificationCount) {}
+            InterviewDashboardAccess.Summary interviews) {}
 }

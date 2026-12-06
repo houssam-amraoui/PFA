@@ -106,10 +106,9 @@ class JobControllerTest {
         return new ManagedJob(jobId, "Backend Engineer",
                 new CompanyCard(UUID.randomUUID(), "Atlas", null), null, null,
                 null, null, null, JobStatus.DRAFT, null, null,
-                new Eligibility(false, "CANDIDATE_REQUIRED"), null, null, null,
+                new Eligibility(false, "CANDIDATE_REQUIRED"), null, null,
                 List.of(), List.of(), null, 0, now, now, userId,
-                new ReadinessView(Readiness.NOT_READY, Readiness.NOT_READY,
-                        "MATCHING_NOT_AVAILABLE", now),
+                new ReadinessView(Readiness.NOT_READY, "MATCHING_NOT_AVAILABLE", now),
                 0, Set.of(JobAction.EDIT, JobAction.PUBLISH, JobAction.ARCHIVE));
     }
 }

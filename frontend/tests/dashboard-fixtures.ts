@@ -1,6 +1,6 @@
-import type { ApplicationStatus } from "../src/application-api";
-import type { CandidateDashboard, CompanyDashboard } from "../src/dashboard-api";
-import type { MatchScore } from "../src/matching-api";
+import type { ApplicationStatus } from "../src/features/applications/application-api";
+import type { CandidateDashboard, CompanyDashboard } from "../src/features/dashboard/dashboard-api";
+import type { MatchScore } from "../src/features/matching/matching-api";
 
 export const companyId = "00000000-0000-0000-0000-000000000020";
 export const jobId = "00000000-0000-0000-0000-000000000030";
@@ -34,7 +34,6 @@ const matchScore: MatchScore = {
     education: component(100, 0.1),
     locationAndWorkMode: component(100, 0.1),
     language: component(80, 0.05),
-    semantic: component(70, 0.1),
   },
   matchedSkills: [{ id: "skill-java", name: "Java" }],
   missingRequiredSkills: [],
@@ -50,7 +49,6 @@ const matchScore: MatchScore = {
 };
 
 const readiness = {
-  embedding: "READY" as const,
   matching: "READY" as const,
   reasonCode: null,
   updatedAt: "2026-09-25T10:00:00Z",
@@ -69,7 +67,6 @@ const jobCard = {
   applicationDeadline: "2099-10-30T23:59:59Z",
   publishedAt: "2026-09-20T10:00:00Z",
   eligibility: { canApply: true, reasonCode: null },
-  favorite: false,
 };
 
 const interview = {
@@ -156,7 +153,6 @@ export const candidateDashboardFixture: CandidateDashboard = {
     recent: [application],
   },
   interviews: { upcomingCount: 1, upcoming: [interview] },
-  unreadNotificationCount: 2,
 };
 
 const managedJob = {
@@ -190,5 +186,4 @@ export const companyDashboardFixture: CompanyDashboard = {
     recent: [{ ...application, candidate: { id: "candidate-1", displayName: "Amine Bennani" } }],
   },
   interviews: { upcomingCount: 1, upcoming: [interview] },
-  unreadNotificationCount: 2,
 };

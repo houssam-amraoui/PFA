@@ -30,10 +30,6 @@ public class MatchResult {
     @Column(name = "source_analysis_id", nullable = false) private UUID sourceAnalysisId;
     @Column(name = "profile_revision", nullable = false) private long profileRevision;
     @Column(name = "job_revision", nullable = false) private long jobRevision;
-    @Column(nullable = false, length = 100) private String provider;
-    @Column(nullable = false, length = 200) private String model;
-    @Column(name = "model_revision", nullable = false, length = 100) private String modelRevision;
-    @Column(nullable = false) private int dimensions;
     @Column(name = "scoring_version", nullable = false, length = 100) private String scoringVersion;
     @Column(name = "total_score", nullable = false, precision = 5, scale = 2) private BigDecimal totalScore;
     @Column(name = "skill_score", precision = 5, scale = 2) private BigDecimal skillScore;
@@ -51,10 +47,7 @@ public class MatchResult {
     @Column(name = "language_score", precision = 5, scale = 2) private BigDecimal languageScore;
     @Column(name = "language_applicable", nullable = false) private boolean languageApplicable;
     @Column(name = "language_weight", nullable = false, precision = 12, scale = 10) private BigDecimal languageWeight;
-    @Column(name = "semantic_score", nullable = false, precision = 5, scale = 2) private BigDecimal semanticScore;
-    @Column(name = "semantic_applicable", nullable = false) private boolean semanticApplicable;
-    @Column(name = "semantic_weight", nullable = false, precision = 12, scale = 10) private BigDecimal semanticWeight;
-    @JdbcTypeCode(SqlTypes.JSON) @Column(name = "component_evidence", nullable = false, columnDefinition = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON) @Column(name = "component_evidence", nullable = false, columnDefinition = "json")
     private String componentEvidence;
     @Column(nullable = false, columnDefinition = "text") private String explanation;
     @Column(name = "calculated_at", nullable = false) private Instant calculatedAt;
@@ -64,45 +57,36 @@ public class MatchResult {
     protected MatchResult() {}
 
     public MatchResult(UUID candidateProfileId, UUID jobId, UUID sourceAnalysisId,
-            long profileRevision, long jobRevision, String provider, String model,
-            String modelRevision, int dimensions, String scoringVersion, BigDecimal totalScore,
+            long profileRevision, long jobRevision, String scoringVersion, BigDecimal totalScore,
             StoredComponent skills, StoredComponent experience, StoredComponent education,
-            StoredComponent location, StoredComponent language, StoredComponent semantic,
+            StoredComponent location, StoredComponent language,
             String componentEvidence, String explanation, Instant calculatedAt) {
         if (profileRevision < 0 || jobRevision < 0) throw new IllegalArgumentException("revisions cannot be negative");
-        if (dimensions <= 0) throw new IllegalArgumentException("dimensions must be positive");
         this.id = UUID.randomUUID();
         this.candidateProfileId = Objects.requireNonNull(candidateProfileId);
         this.jobId = Objects.requireNonNull(jobId);
         this.sourceAnalysisId = Objects.requireNonNull(sourceAnalysisId);
         this.profileRevision = profileRevision;
         this.jobRevision = jobRevision;
-        this.provider = requireText(provider, "provider");
-        this.model = requireText(model, "model");
-        this.modelRevision = requireText(modelRevision, "modelRevision");
-        this.dimensions = dimensions;
         this.scoringVersion = requireText(scoringVersion, "scoringVersion");
         this.totalScore = score(totalScore, "totalScore");
-        assignComponents(skills, experience, education, location, language, semantic);
+        assignComponents(skills, experience, education, location, language);
         this.componentEvidence = requireText(componentEvidence, "componentEvidence");
         this.explanation = requireText(explanation, "explanation");
         this.calculatedAt = Objects.requireNonNull(calculatedAt);
     }
 
     public void replace(UUID sourceAnalysisId, long profileRevision, long jobRevision,
-            String provider, String model, String modelRevision, int dimensions, String scoringVersion,
+            String scoringVersion,
             BigDecimal totalScore, StoredComponent skills, StoredComponent experience,
             StoredComponent education, StoredComponent location, StoredComponent language,
-            StoredComponent semantic, String componentEvidence, Instant calculatedAt) {
+            String componentEvidence, Instant calculatedAt) {
         if (profileRevision < 0 || jobRevision < 0) throw new IllegalArgumentException("revisions cannot be negative");
-        if (dimensions <= 0) throw new IllegalArgumentException("dimensions must be positive");
         this.sourceAnalysisId = Objects.requireNonNull(sourceAnalysisId);
         this.profileRevision = profileRevision; this.jobRevision = jobRevision;
-        this.provider = requireText(provider, "provider"); this.model = requireText(model, "model");
-        this.modelRevision = requireText(modelRevision, "modelRevision"); this.dimensions = dimensions;
         this.scoringVersion = requireText(scoringVersion, "scoringVersion");
         this.totalScore = score(totalScore, "totalScore");
-        assignComponents(skills, experience, education, location, language, semantic);
+        assignComponents(skills, experience, education, location, language);
         this.componentEvidence = requireText(componentEvidence, "componentEvidence");
         this.calculatedAt = Objects.requireNonNull(calculatedAt);
     }
@@ -128,18 +112,16 @@ public class MatchResult {
     }
 
     private void assignComponents(StoredComponent skills, StoredComponent experience,
-            StoredComponent education, StoredComponent location, StoredComponent language,
-            StoredComponent semantic) {
+            StoredComponent education, StoredComponent location, StoredComponent language) {
         skills.validate(false); experience.validate(false); education.validate(false);
-        location.validate(false); language.validate(false); semantic.validate(true);
+        location.validate(false); language.validate(false);
         skillScore = skills.score(); skillApplicable = skills.applicable(); skillWeight = skills.effectiveWeight();
         experienceScore = experience.score(); experienceApplicable = experience.applicable(); experienceWeight = experience.effectiveWeight();
         educationScore = education.score(); educationApplicable = education.applicable(); educationWeight = education.effectiveWeight();
         locationScore = location.score(); locationApplicable = location.applicable(); locationWeight = location.effectiveWeight();
         languageScore = language.score(); languageApplicable = language.applicable(); languageWeight = language.effectiveWeight();
-        semanticScore = semantic.score(); semanticApplicable = semantic.applicable(); semanticWeight = semantic.effectiveWeight();
         BigDecimal sum = skillWeight.add(experienceWeight).add(educationWeight).add(locationWeight)
-                .add(languageWeight).add(semanticWeight);
+                .add(languageWeight);
         if (sum.subtract(BigDecimal.ONE).abs().compareTo(new BigDecimal("0.000001")) > 0)
             throw new IllegalArgumentException("effective weights must sum to one");
     }
@@ -170,10 +152,6 @@ public class MatchResult {
     public BigDecimal totalScore() { return totalScore; }
     public long profileRevision() { return profileRevision; }
     public long jobRevision() { return jobRevision; }
-    public String provider() { return provider; }
-    public String model() { return model; }
-    public String modelRevision() { return modelRevision; }
-    public int dimensions() { return dimensions; }
     public String scoringVersion() { return scoringVersion; }
     public BigDecimal skillScore() { return skillScore; }
     public boolean skillApplicable() { return skillApplicable; }
@@ -190,9 +168,6 @@ public class MatchResult {
     public BigDecimal languageScore() { return languageScore; }
     public boolean languageApplicable() { return languageApplicable; }
     public BigDecimal languageWeight() { return languageWeight; }
-    public BigDecimal semanticScore() { return semanticScore; }
-    public boolean semanticApplicable() { return semanticApplicable; }
-    public BigDecimal semanticWeight() { return semanticWeight; }
     public String componentEvidence() { return componentEvidence; }
     public String explanation() { return explanation; }
     public Instant calculatedAt() { return calculatedAt; }
@@ -213,7 +188,7 @@ public class MatchResult {
         }
 
         void validate(boolean required) {
-            if (required && !applicable) throw new IllegalArgumentException("semantic component must be applicable");
+            if (required && !applicable) throw new IllegalArgumentException("component must be applicable");
             if (applicable) {
                 MatchResult.score(score, "component score");
                 if (effectiveWeight.signum() <= 0 || effectiveWeight.compareTo(BigDecimal.ONE) > 0)

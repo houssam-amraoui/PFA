@@ -33,16 +33,15 @@ import org.springframework.transaction.annotation.Isolation;
 
 @Service
 public class MatchQueryService implements MatchingDashboardAccess {
-    private final MatchResultRepository matches; private final MatchRankingRepository rankings; private final CandidateEmbeddingRepository candidateEmbeddings;
-    private final JobEmbeddingRepository jobEmbeddings; private final CandidateMatchingAccess candidates;
+    private final MatchResultRepository matches; private final MatchRankingRepository rankings; private final CandidateMatchingAccess candidates;
     private final JobMatchingAccess jobs; private final ApplicationMatchAccess applications;
     private final CvAnalysisProvenance provenance; private final MatchScoringProperties scoring;
     private final ObjectMapper mapper; private final Clock clock;
-    public MatchQueryService(MatchResultRepository matches, MatchRankingRepository rankings, CandidateEmbeddingRepository candidateEmbeddings,
-            JobEmbeddingRepository jobEmbeddings, CandidateMatchingAccess candidates, JobMatchingAccess jobs,
+    public MatchQueryService(MatchResultRepository matches, MatchRankingRepository rankings,
+            CandidateMatchingAccess candidates, JobMatchingAccess jobs,
             ApplicationMatchAccess applications, CvAnalysisProvenance provenance,
             MatchScoringProperties scoring, ObjectMapper mapper, Clock clock) {
-        this.matches=matches;this.rankings=rankings;this.candidateEmbeddings=candidateEmbeddings;this.jobEmbeddings=jobEmbeddings;
+        this.matches=matches;this.rankings=rankings;
         this.candidates=candidates;this.jobs=jobs;this.applications=applications;this.provenance=provenance;
         this.scoring=scoring;this.mapper=mapper;this.clock=clock;
     }
@@ -123,8 +122,7 @@ public class MatchQueryService implements MatchingDashboardAccess {
                     component(m.experienceApplicable(),m.experienceScore(),m.experienceWeight(),root,"experience"),
                     component(m.educationApplicable(),m.educationScore(),m.educationWeight(),root,"education"),
                     component(m.locationApplicable(),m.locationScore(),m.locationWeight(),root,"location"),
-                    component(m.languageApplicable(),m.languageScore(),m.languageWeight(),root,"language"),
-                    component(m.semanticApplicable(),m.semanticScore(),m.semanticWeight(),root,"semantic")),
+                    component(m.languageApplicable(),m.languageScore(),m.languageWeight(),root,"language")),
             skill(m,MatchSkillType.MATCHED),skill(m,MatchSkillType.MISSING_REQUIRED),skill(m,MatchSkillType.MISSING_OPTIONAL),
             m.explanation(),m.calculatedAt(),stale,provenance.findSourceCvId(m.sourceAnalysisId(),m.candidateProfileId())
                     .orElseThrow(()->new IllegalStateException("Stored match source analysis is missing")),
@@ -133,29 +131,15 @@ public class MatchQueryService implements MatchingDashboardAccess {
     private List<SkillView> skill(MatchResult m,MatchSkillType type){return m.skillDetails().stream().filter(s->s.matchType()==type).map(s->new SkillView(s.skillId(),s.skillName())).toList();}
     private JsonNode json(String value){try{return mapper.readTree(value);}catch(Exception e){throw new IllegalStateException("Stored match evidence is invalid",e);}}
     private boolean stale(MatchResult m,CandidateMatchingAccess.CandidateMatchSource c,JobMatchingAccess.JobMatchSource j){
-        if(m.profileRevision()!=c.profileRevision()||m.jobRevision()!=j.contentRevision()||!m.scoringVersion().equals(scoring.getVersion()))return true;
-        var ce=candidateEmbeddings.findByCandidateProfileId(c.id()).orElse(null);var je=jobEmbeddings.findByJobId(j.id()).orElse(null);
-        return ce==null||je==null||ce.status()!=EmbeddingStatus.READY||je.status()!=EmbeddingStatus.READY
-                ||!m.provider().equals(ce.provider())||!m.provider().equals(je.provider())||!m.model().equals(ce.model())
-                ||!m.model().equals(je.model())||!m.modelRevision().equals(ce.modelRevision())||!m.modelRevision().equals(je.modelRevision())
-                ||m.dimensions()!=ce.dimensions()||m.dimensions()!=je.dimensions();}
-    private ReadinessView readiness(UUID candidateId,UUID jobId){var c=candidateId==null?null:candidateEmbeddings.findByCandidateProfileId(candidateId).orElse(null);
-        var j=jobId==null?null:jobEmbeddings.findByJobId(jobId).orElse(null);EmbeddingStatus es=c!=null?c.status():j!=null?j.status():null;
-        MatchingStatus ms=c!=null?c.matchingStatus():j!=null?j.matchingStatus():null;Instant at=c!=null?c.matchingUpdatedAt():j!=null?j.matchingUpdatedAt():null;
-        return new ReadinessView(map(es),map(ms),reason(candidateId,jobId),at);}
-    private MatchAvailability unavailable(UUID c,UUID j){ReadinessView r=readiness(c,j);Readiness state=r.embedding()==Readiness.READY?Readiness.PENDING:r.embedding();return new MatchAvailability(state,r.reasonCode()==null?"RECALCULATING":r.reasonCode(),null);}
-    private static ReadinessView rankingReadiness(ReadinessView value,long unscored){if(unscored>0&&value.embedding()==Readiness.READY)return new ReadinessView(value.embedding(),Readiness.PENDING,"RECALCULATING",value.updatedAt());return value;}
-    private String reason(UUID c,UUID j){var ce=c==null?null:candidateEmbeddings.findByCandidateProfileId(c).orElse(null);var je=j==null?null:jobEmbeddings.findByJobId(j).orElse(null);
-        if((c!=null&&ce==null)||(j!=null&&je==null))return "NO_ANALYZED_PROFILE"; if((ce!=null&&ce.status()==EmbeddingStatus.FAILED)||(je!=null&&je.status()==EmbeddingStatus.FAILED))return "EMBEDDING_FAILED";
-        if((ce!=null&&ce.status()!=EmbeddingStatus.READY)||(je!=null&&je.status()!=EmbeddingStatus.READY))return "EMBEDDING_PENDING";
-        MatchingStatus ms=ce!=null?ce.matchingStatus():je!=null?je.matchingStatus():null;
-        if(ms==MatchingStatus.FAILED)return "MATCH_RECALCULATION_FAILED";if(ms==MatchingStatus.PENDING||ms==MatchingStatus.PROCESSING)return "RECALCULATING";return null;}
-    private static Readiness map(Enum<?> s){return s==null?Readiness.NOT_READY:Readiness.valueOf(s.name());}
+        return m.profileRevision()!=c.profileRevision()||m.jobRevision()!=j.contentRevision()||!m.scoringVersion().equals(scoring.getVersion());}
+    private ReadinessView readiness(UUID candidateId,UUID jobId){return new ReadinessView(Readiness.READY,null,null);}
+    private MatchAvailability unavailable(UUID c,UUID j){return new MatchAvailability(Readiness.PENDING,"RECALCULATING",null);}
+    private static ReadinessView rankingReadiness(ReadinessView value,long unscored){return unscored>0?new ReadinessView(Readiness.PENDING,"RECALCULATING",value.updatedAt()):value;}
     private LatestApplication latest(UUID c,UUID j){return applications.findLatest(c,j).map(a->new LatestApplication(a.id(),a.status())).orElse(null);}
     private JobMatchingAccess.JobMatchSource ownedEligible(UUID id,UUID u,String r,Instant now){var job=jobs.findOwned(id,u,r).orElseThrow(MatchQueryService::notFound);
         if(job.companyVerificationStatus()!=VerificationStatus.VERIFIED)throw new ApiException(HttpStatus.CONFLICT,"COMPANY_NOT_VERIFIED","The company must be verified for candidate matching.");
         if(job.status()!=JobStatus.PUBLISHED||job.applicationDeadline()==null||!job.applicationDeadline().isAfter(now))throw new ApiException(HttpStatus.CONFLICT,"JOB_NOT_ELIGIBLE","The job is not eligible for candidate matching.");return job;}
-    private static JobCard jobCard(JobMatchingAccess.JobMatchSource j){return new JobCard(j.id(),j.title(),new CompanyCard(j.companyId(),j.companyName(),j.companyLogoUrl()),j.city(),j.country(),j.workMode(),j.contractType(),j.minimumExperienceYears(),j.status(),j.applicationDeadline(),j.publishedAt(),new Eligibility(true,null),null);}
+    private static JobCard jobCard(JobMatchingAccess.JobMatchSource j){return new JobCard(j.id(),j.title(),new CompanyCard(j.companyId(),j.companyName(),j.companyLogoUrl()),j.city(),j.country(),j.workMode(),j.contractType(),j.minimumExperienceYears(),j.status(),j.applicationDeadline(),j.publishedAt(),new Eligibility(true,null));}
     private static MatchingDashboardAccess.DashboardRecommendation dashboardRecommendation(Recommendation value) {
         var job = value.job();
         var match = value.match();
@@ -165,8 +149,7 @@ public class MatchQueryService implements MatchingDashboardAccess {
                         new MatchingDashboardAccess.DashboardCompany(job.company().id(), job.company().name(), job.company().logoUrl()),
                         job.city(), job.country(), job.workMode(), job.contractType(), job.minimumExperienceYears(),
                         job.status(), job.applicationDeadline(), job.publishedAt(),
-                        new MatchingDashboardAccess.DashboardEligibility(job.eligibility().canApply(), job.eligibility().reasonCode()),
-                        job.favorite()),
+                        new MatchingDashboardAccess.DashboardEligibility(job.eligibility().canApply(), job.eligibility().reasonCode())),
                 new MatchingDashboardAccess.DashboardMatchAvailability(match.state(), match.reasonCode(), score));
     }
     private static MatchingDashboardAccess.DashboardMatchScore dashboardScore(MatchScore value) {
@@ -174,8 +157,7 @@ public class MatchQueryService implements MatchingDashboardAccess {
         return new MatchingDashboardAccess.DashboardMatchScore(value.id(), value.totalScore(),
                 new MatchingDashboardAccess.DashboardComponents(dashboardComponent(parts.skills()),
                         dashboardComponent(parts.experience()), dashboardComponent(parts.education()),
-                        dashboardComponent(parts.locationAndWorkMode()), dashboardComponent(parts.language()),
-                        dashboardComponent(parts.semantic())),
+                        dashboardComponent(parts.locationAndWorkMode()), dashboardComponent(parts.language())),
                 value.matchedSkills().stream().map(MatchQueryService::dashboardSkill).toList(),
                 value.missingRequiredSkills().stream().map(MatchQueryService::dashboardSkill).toList(),
                 value.missingOptionalSkills().stream().map(MatchQueryService::dashboardSkill).toList(),
@@ -190,7 +172,7 @@ public class MatchQueryService implements MatchingDashboardAccess {
         return new MatchingDashboardAccess.DashboardSkill(value.id(), value.name());
     }
     private static MatchingDashboardAccess.DashboardReadiness dashboardReadiness(ReadinessView value) {
-        return new MatchingDashboardAccess.DashboardReadiness(value.embedding(), value.matching(),
+        return new MatchingDashboardAccess.DashboardReadiness(value.matching(),
                 value.reasonCode(), value.updatedAt());
     }
     private static CandidateSummary summary(CandidateMatchingAccess.CandidateMatchSource c){return new CandidateSummary(c.id(),c.displayName(),c.headline(),c.city(),c.country(),c.totalExperienceYears(),c.educationLevel());}

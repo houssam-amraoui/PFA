@@ -18,27 +18,26 @@ class MatchRecalculationServiceTest {
     private static final Instant NOW = Instant.parse("2026-09-25T12:00:00Z");
 
     @Test
-    void candidateRecalculationProcessesEveryEligibleJobAndMarksReady() {
+    void candidateRecalculationProcessesEveryEligibleJob() {
         CandidateMatchingAccess candidates=mock(CandidateMatchingAccess.class);JobMatchingAccess jobs=mock(JobMatchingAccess.class);
-        MatchPairCalculator calculator=mock(MatchPairCalculator.class);MatchRecalculationStateService states=mock(MatchRecalculationStateService.class);
+        MatchPairCalculator calculator=mock(MatchPairCalculator.class);
         var candidate=candidate();var first=job();var second=job();
         when(candidates.findById(candidate.id())).thenReturn(Optional.of(candidate));
         when(jobs.findEligible(NOW,0,50)).thenReturn(new JobMatchSourcePage(List.of(first),true));
         when(jobs.findEligible(NOW,1,50)).thenReturn(new JobMatchSourcePage(List.of(second),false));
-        new MatchRecalculationService(candidates,jobs,calculator,states,Clock.fixed(NOW,ZoneOffset.UTC)).recalculateCandidate(candidate.id());
+        new MatchRecalculationService(candidates,jobs,calculator,Clock.fixed(NOW,ZoneOffset.UTC)).recalculateCandidate(candidate.id());
         verify(calculator).calculate(candidate,first);verify(calculator).calculate(candidate,second);
-        var order=inOrder(states);order.verify(states).candidate(candidate.id(),true,null);order.verify(states).candidate(candidate.id(),false,null);
     }
 
     @Test
-    void jobRecalculationRecordsSafeFailureState() {
+    void jobRecalculationContainsPairFailure() {
         CandidateMatchingAccess candidates=mock(CandidateMatchingAccess.class);JobMatchingAccess jobs=mock(JobMatchingAccess.class);
-        MatchPairCalculator calculator=mock(MatchPairCalculator.class);MatchRecalculationStateService states=mock(MatchRecalculationStateService.class);
+        MatchPairCalculator calculator=mock(MatchPairCalculator.class);
         var candidate=candidate();var job=job();when(jobs.findEligible(job.id(),NOW)).thenReturn(Optional.of(job));
         when(candidates.findAnalyzed(0,50)).thenReturn(new CandidateMatchSourcePage(List.of(candidate),false));
         when(calculator.calculate(candidate,job)).thenThrow(new IllegalStateException("unsafe detail"));
-        new MatchRecalculationService(candidates,jobs,calculator,states,Clock.fixed(NOW,ZoneOffset.UTC)).recalculateJob(job.id());
-        var order=inOrder(states);order.verify(states).job(job.id(),true,null);order.verify(states).job(job.id(),false,"MATCH_RECALCULATION_FAILED");
+        new MatchRecalculationService(candidates,jobs,calculator,Clock.fixed(NOW,ZoneOffset.UTC)).recalculateJob(job.id());
+        verify(calculator).calculate(candidate, job);
     }
 
     private static CandidateMatchSource candidate(){return new CandidateMatchSource(UUID.randomUUID(),UUID.randomUUID(),"A B",null,null,null,null,null,null,

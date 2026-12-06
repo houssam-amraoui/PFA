@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import App from "../src/App";
-import { MatchScoreSummary } from "../src/jobs";
-import type { Role } from "../src/data";
-import type { JobDetailDto } from "../src/job-api";
-import type { CandidateMatchDetail, MatchScore, Ranking, Recommendation } from "../src/matching-api";
+import App from "../src/app/App";
+import { MatchScoreSummary } from "../src/features/jobs/jobs";
+import type { Role } from "../src/shared/data";
+import type { JobDetailDto } from "../src/features/jobs/job-api";
+import type { CandidateMatchDetail, MatchScore, Ranking, Recommendation } from "../src/features/matching/matching-api";
 import { authConfig, sessionFor } from "./auth-fixtures";
 
 const jobId = "00000000-0000-0000-0000-000000000030";
@@ -18,7 +18,7 @@ const job: JobDetailDto = {
   company: { id: "company-1", name: "Atlas Technologies", logoUrl: null },
   city: "Casablanca", country: "MA", workMode: "HYBRID", contractType: "FULL_TIME",
   minimumExperienceYears: 2, status: "PUBLISHED", applicationDeadline: "2026-10-30T23:59:59Z",
-  publishedAt: "2026-09-20T10:00:00Z", eligibility: { canApply: true, reasonCode: null }, favorite: false,
+  publishedAt: "2026-09-20T10:00:00Z", eligibility: { canApply: true, reasonCode: null },
   description: "Build dependable services.", educationLevel: "BACHELOR",
   skills: [{ id: "skill-java", name: "Java", required: true, weight: 1 }], languages: [], currentApplication: null,
 };
@@ -28,14 +28,14 @@ const score: MatchScore = {
   components: {
     skills: component(80, 45, "Four of five required skills match."), experience: component(100, 20, "Minimum experience is met."),
     education: component(100, 10, "Education requirement is met."), locationAndWorkMode: component(100, 10, "Location preference matches."),
-    language: component(60, 5, "One language requirement is partial."), semantic: component(70, 10, "Profile and role are semantically related."),
+    language: component(60, 6, "One language requirement is partial."),
   },
   matchedSkills: [{ id: "skill-java", name: "Java" }, { id: "skill-spring", name: "Spring Boot" }],
   missingRequiredSkills: [{ id: "skill-kafka", name: "Kafka" }], missingOptionalSkills: [{ id: "skill-docker", name: "Docker" }],
   explanation: "The stored components explain this score.", calculatedAt: "2026-09-20T10:00:00Z", stale: true,
   sourceCvId: cvId, sourceAnalysisId: "analysis-1", profileRevision: 4, jobRevision: 2, scoringVersion: "v1",
 };
-const readiness = { embedding: "READY" as const, matching: "READY" as const, reasonCode: null, updatedAt: "2026-09-20T10:00:00Z" };
+const readiness = { matching: "READY" as const, reasonCode: null, updatedAt: "2026-09-20T10:00:00Z" };
 function ranking<T>(items: T[]): Ranking<T> {
   return { items, page: 0, size: 3, totalElements: items.length, totalPages: items.length ? 1 : 0, readiness, eligibleCount: items.length + 1, scoredCount: items.length, staleCount: 1, unscoredCount: 1, asOf: "2026-09-20T10:01:00Z" };
 }
@@ -78,10 +78,10 @@ beforeEach(() => {
 });
 
 describe("matching score prototype", () => {
-  it("renders a reusable total, six components, and skill evidence", () => {
+  it("renders a reusable total, five components, and skill evidence", () => {
     render(<MemoryRouter><MatchScoreSummary score={86} components={[80, 100, 100, 100, 60, 70]} explanation="The stored components explain this score." matchedSkills={["Java", "Spring Boot"]} missingRequiredSkills={["Kafka"]} missingOptionalSkills={["Docker"]} /></MemoryRouter>);
     expect(screen.getByText("86%")).toBeVisible();
-    expect(screen.getAllByRole("progressbar")).toHaveLength(6);
+    expect(screen.getAllByRole("progressbar")).toHaveLength(5);
     expect(screen.getByText("Kafka")).toHaveClass("missing");
   });
 });
@@ -97,7 +97,7 @@ describe("candidate matching integration", () => {
   it("loads match components and explanation on candidate job detail", async () => {
     open(`/candidate/jobs/${jobId}`, "candidate");
     expect(await screen.findByRole("heading", { name: "Why this matches" })).toBeVisible();
-    expect(screen.getAllByRole("progressbar")).toHaveLength(6);
+    expect(screen.getAllByRole("progressbar")).toHaveLength(5);
     expect(screen.getByText("Four of five required skills match.")).toBeVisible();
     expect(screen.getByText(/score is stale/i)).toBeVisible();
   });

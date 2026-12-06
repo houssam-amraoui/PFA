@@ -4,7 +4,6 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 import java.net.URI;
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -19,9 +18,6 @@ public class AiProviderProperties {
     @NotBlank private String baseUrl = "http://localhost:1234";
     @NotBlank private String apiKey = "lm-studio";
     @NotBlank private String chatModel = "local-model";
-    @NotBlank private String embeddingModel = "local-embedding-model";
-    @NotBlank private String embeddingModelRevision = "configured";
-    @Positive private int embeddingDimensions = 1536;
     @NotNull private Duration timeout = Duration.ofSeconds(60);
     @Min(1) @Max(3) private int maxAttempts = 2;
 
@@ -42,12 +38,6 @@ public class AiProviderProperties {
     public void setApiKey(String apiKey) { this.apiKey = apiKey; }
     public String getChatModel() { return chatModel; }
     public void setChatModel(String chatModel) { this.chatModel = chatModel; }
-    public String getEmbeddingModel() { return embeddingModel; }
-    public void setEmbeddingModel(String embeddingModel) { this.embeddingModel = embeddingModel; }
-    public String getEmbeddingModelRevision() { return embeddingModelRevision; }
-    public void setEmbeddingModelRevision(String embeddingModelRevision) { this.embeddingModelRevision = embeddingModelRevision; }
-    public int getEmbeddingDimensions() { return embeddingDimensions; }
-    public void setEmbeddingDimensions(int embeddingDimensions) { this.embeddingDimensions = embeddingDimensions; }
     public Duration getTimeout() { return timeout; }
     public void setTimeout(Duration timeout) { this.timeout = timeout; }
     public int getMaxAttempts() { return maxAttempts; }

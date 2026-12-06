@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import App from "../src/App";
-import type { CandidateDashboard } from "../src/dashboard-api";
-import type { Role } from "../src/data";
+import App from "../src/app/App";
+import type { CandidateDashboard } from "../src/features/dashboard/dashboard-api";
+import type { Role } from "../src/shared/data";
 import { authConfig, sessionFor } from "./auth-fixtures";
 import {
   applicationId,
@@ -60,7 +60,6 @@ describe("candidate dashboard API integration", () => {
     expect(main.getByRole("link", { name: /Analyzed CVs 2/ })).toHaveAttribute("href", "/candidate/cvs");
     expect(main.getByRole("link", { name: /Backend Java Developer Atlas Technologies/ })).toHaveAttribute("href", `/candidate/applications/${applicationId}`);
     expect(main.getByRole("link", { name: "View invitation" })).toHaveAttribute("href", `/candidate/interviews/${interviewId}`);
-    expect(main.getByRole("link", { name: /Review 2 unread notifications/ })).toHaveAttribute("href", "/candidate/notifications");
   });
 
   it("keeps non-AI summaries usable when recommendation readiness fails", async () => {
@@ -69,7 +68,6 @@ describe("candidate dashboard API integration", () => {
       recommendations: {
         ...candidateDashboardFixture.recommendations,
         readiness: {
-          embedding: "FAILED",
           matching: "FAILED",
           reasonCode: "PROVIDER_UNAVAILABLE",
           updatedAt: "2026-09-26T10:00:00Z",
@@ -94,7 +92,7 @@ describe("company dashboard API integration", () => {
     async (role) => {
       open(`/${role}/dashboard`, role);
 
-      expect(await screen.findByRole("link", { name: /Unread notifications 2/ })).toBeVisible();
+      expect(await screen.findByRole("link", { name: /Open opportunities 1/ })).toBeVisible();
       expect(requests).toContain(`/api/v1/companies/${companyId}/dashboard`);
       const main = within(screen.getByRole("main"));
       expect(main.getByRole("link", { name: /Open opportunities 1/ })).toHaveAttribute("href", `/${role}/jobs`);

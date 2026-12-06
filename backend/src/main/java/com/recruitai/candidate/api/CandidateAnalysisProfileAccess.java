@@ -9,15 +9,11 @@ import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Narrow candidate-module contract used by CV review and matching embedding work. */
+/** Narrow candidate-module contract used by CV review. */
 public interface CandidateAnalysisProfileAccess {
     AdoptionOutcome adoptReviewedAnalysis(UUID profileId, UUID userId, String authenticatedRole,
             long expectedVersion, UUID analysisId, ProfessionalData professional, Instant changedAt);
 
-    EmbeddingSource requireEmbeddingSource(UUID profileId, UUID analysisId, long profileRevision);
-    EmbeddingSource lockEmbeddingSource(UUID profileId, UUID analysisId, long profileRevision);
-    Optional<EmbeddingSource> findEmbeddingSource(UUID profileId);
-    EmbeddingSourcePage findEmbeddingSources(int page, int size);
     Optional<InitialAdoption> tryAdoptInitialAnalysis(UUID profileId, long expectedProfileVersion,
             UUID analysisId, ProfessionalData professional, Instant changedAt);
 
@@ -34,9 +30,6 @@ public interface CandidateAnalysisProfileAccess {
             LocalDate expirationDate, String credentialUrl) {}
     record LanguageData(String name, LanguageLevel level) {}
 
-    record EmbeddingSource(UUID profileId, UUID sourceAnalysisId, long profileRevision,
-            ProfessionalData professional) {}
-    record EmbeddingSourcePage(List<EmbeddingSource> items, boolean hasNext) {}
     record AdoptionOutcome(CandidateProfileSnapshot profile, long profileRevision) {}
     record InitialAdoption(long profileVersion, long profileRevision) {}
 
@@ -50,7 +43,7 @@ public interface CandidateAnalysisProfileAccess {
     record CertificationView(UUID id, String name, String issuer, LocalDate issueDate,
             LocalDate expirationDate, String credentialUrl) {}
     record LocationView(String city, String country) {}
-    record ReadinessView(Readiness embedding, Readiness matching, String reasonCode, Instant updatedAt) {}
+    record ReadinessView(Readiness matching, String reasonCode, Instant updatedAt) {}
     record CandidateProfileSnapshot(UUID id, UUID userId, String email, String firstName, String lastName,
             String city, String country, String phone, String headline, String summary,
             BigDecimal totalExperienceYears, EducationLevel educationLevel,

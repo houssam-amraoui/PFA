@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import App from "../src/App";
-import type { InterviewView } from "../src/interview-api";
+import App from "../src/app/App";
+import type { InterviewView } from "../src/features/interviews/interview-api";
 import { sessionFor } from "./auth-fixtures";
 
 const interviewId = "00000000-0000-0000-0000-000000000201";

@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import App from "../src/App";
-import type { RecruiterApplication } from "../src/application-api";
+import App from "../src/app/App";
+import type { RecruiterApplication } from "../src/features/applications/application-api";
 import { sessionFor } from "./auth-fixtures";
 
 const applicationId = "00000000-0000-0000-0000-000000000101";
@@ -49,7 +49,7 @@ describe("application API integration", () => {
       const url = new URL(String(input), "https://test.invalid");
       const method = init?.method ?? "GET";
       calls.push({ url: `${url.pathname}${url.search}`, method, body: init?.body?.toString() });
-      if (url.pathname === "/api/v1/jobs/candidate-job") return json({ id: "candidate-job", title: "Python Data Analyst", company: { id: companyId, name: "Nova Digital", logoUrl: null }, city: null, country: null, workMode: "REMOTE", contractType: "FULL_TIME", minimumExperienceYears: null, status: "PUBLISHED", applicationDeadline: "2026-12-01T00:00:00Z", publishedAt: "2026-09-01T00:00:00Z", eligibility: { canApply: true, reasonCode: null }, favorite: false, description: null, educationLevel: null, skills: [], languages: [], currentApplication: null });
+      if (url.pathname === "/api/v1/jobs/candidate-job") return json({ id: "candidate-job", title: "Python Data Analyst", company: { id: companyId, name: "Nova Digital", logoUrl: null }, city: null, country: null, workMode: "REMOTE", contractType: "FULL_TIME", minimumExperienceYears: null, status: "PUBLISHED", applicationDeadline: "2026-12-01T00:00:00Z", publishedAt: "2026-09-01T00:00:00Z", eligibility: { canApply: true, reasonCode: null }, description: null, educationLevel: null, skills: [], languages: [], currentApplication: null });
       if (url.pathname === "/api/v1/cvs") return json(page([{ id: cvId, version: 0, originalFilename: "Amine_Bennani.pdf", mimeType: "application/pdf", sizeBytes: 2048, uploadedAt: "2026-09-01T00:00:00Z", primary: true, deletionState: "ACTIVE", latestAnalysis: null, lastCompletedAnalysisId: null, capabilities: { canDownload: true, canSetPrimary: false, canReanalyze: true, canDelete: true, deleteBlockedReason: null } }]));
       if (url.pathname === "/api/v1/auth/csrf") return json({ token: "csrf", headerName: "X-CSRF-TOKEN" });
       const submitted = { ...candidateApplication, job: { ...candidateApplication.job, id: "candidate-job", title: "Python Data Analyst", company: { id: companyId, name: "Nova Digital" } }, currentStatus: "SUBMITTED", version: 0 };

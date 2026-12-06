@@ -70,7 +70,7 @@ public final class CvDtos {
                                     @NotNull @Size(max = 50) List<@Valid CertificationInput> certifications,
                                     @NotNull @Size(max = 30) List<@Valid LanguageInput> languages) {}
     public record AnalysisFailure(String code, String message, boolean retryable) {}
-    public record ReadinessView(Readiness embedding, Readiness matching, String reasonCode, Instant updatedAt) {}
+    public record ReadinessView(Readiness matching, String reasonCode, Instant updatedAt) {}
     public record AnalysisView(UUID id, int attempt, String status, Instant createdAt,
                                Instant startedAt, Instant completedAt, UUID cvId,
                                ProfessionalInput result, AnalysisFailure failure,

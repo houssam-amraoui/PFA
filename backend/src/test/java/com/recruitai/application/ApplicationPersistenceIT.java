@@ -15,7 +15,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
@@ -24,10 +24,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
+@org.springframework.context.annotation.Import(com.recruitai.MySqlJdbcTestConfiguration.class)
 @Testcontainers
 class ApplicationPersistenceIT {
-    @Container static final PostgreSQLContainer<?> DATABASE = new PostgreSQLContainer<>(
-            DockerImageName.parse("pgvector/pgvector:0.8.2-pg17").asCompatibleSubstituteFor("postgres"));
+    @Container static final MySQLContainer<?> DATABASE = new MySQLContainer<>(
+            DockerImageName.parse("mysql:8.4"));
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
@@ -146,7 +147,7 @@ class ApplicationPersistenceIT {
         var foreignJob = applicationRepository.findCompanyIds(company, true, Set.of("__NO_STATUS_FILTER__"),
                 otherJob, null, "submittedAt", "desc", PageRequest.of(0, 20));
 
-        assertThat(page.getContent()).containsExactly(application);
+        assertThat(page.getContent()).containsExactly(application.toString());
         assertThat(page.getTotalElements()).isEqualTo(1);
         assertThat(foreignJob.getContent()).isEmpty();
         assertThat(foreignJob.getTotalElements()).isZero();

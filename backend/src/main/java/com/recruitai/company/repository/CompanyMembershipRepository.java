@@ -29,9 +29,9 @@ public interface CompanyMembershipRepository extends JpaRepository<CompanyMember
     List<CompanyCount> countByCompanyIds(@Param("companyIds") Collection<UUID> companyIds);
 
     interface MemberRow {
-        UUID getMemberId();
-        UUID getCompanyId();
-        UUID getUserId();
+        String getMemberId();
+        String getCompanyId();
+        String getUserId();
         String getFirstName();
         String getLastName();
         String getEmail();
@@ -46,19 +46,19 @@ public interface CompanyMembershipRepository extends JpaRepository<CompanyMember
     }
 
     @Query(value = """
-            SELECT m.id AS "memberId", m.company_id AS "companyId", u.id AS "userId",
-                   u.first_name AS "firstName", u.last_name AS "lastName", u.email AS "email",
-                   u.role AS "userRole", u.enabled AS "userEnabled",
-                   u.email_verified_at AS "emailVerifiedAt", u.version AS "userVersion",
-                   m.membership_role AS "membershipRole", m.active AS "active",
-                   m.version AS "membershipVersion", m.created_at AS "createdAt"
+            SELECT m.id AS memberId, m.company_id AS companyId, u.id AS userId,
+                   u.first_name AS firstName, u.last_name AS lastName, u.email AS email,
+                   u.role AS userRole, u.enabled AS userEnabled,
+                   u.email_verified_at AS emailVerifiedAt, u.version AS userVersion,
+                   m.membership_role AS membershipRole, m.active AS active,
+                   m.version AS membershipVersion, m.created_at AS createdAt
               FROM company_memberships m
               JOIN users u ON u.id = m.user_id
              WHERE m.company_id = :companyId
-               AND (:q IS NULL OR lower(u.first_name) LIKE :q ESCAPE '\\'
-                    OR lower(u.last_name) LIKE :q ESCAPE '\\'
-                    OR lower(concat(u.first_name, ' ', u.last_name)) LIKE :q ESCAPE '\\'
-                    OR lower(u.email) LIKE :q ESCAPE '\\')
+               AND (:q IS NULL OR lower(u.first_name) LIKE :q ESCAPE '!'
+                    OR lower(u.last_name) LIKE :q ESCAPE '!'
+                    OR lower(concat(u.first_name, ' ', u.last_name)) LIKE :q ESCAPE '!'
+                    OR lower(u.email) LIKE :q ESCAPE '!')
                AND (:active IS NULL OR m.active = :active)
                AND (:role IS NULL OR m.membership_role = :role)
              ORDER BY
@@ -73,10 +73,10 @@ public interface CompanyMembershipRepository extends JpaRepository<CompanyMember
               FROM company_memberships m
               JOIN users u ON u.id = m.user_id
              WHERE m.company_id = :companyId
-               AND (:q IS NULL OR lower(u.first_name) LIKE :q ESCAPE '\\'
-                    OR lower(u.last_name) LIKE :q ESCAPE '\\'
-                    OR lower(concat(u.first_name, ' ', u.last_name)) LIKE :q ESCAPE '\\'
-                    OR lower(u.email) LIKE :q ESCAPE '\\')
+               AND (:q IS NULL OR lower(u.first_name) LIKE :q ESCAPE '!'
+                    OR lower(u.last_name) LIKE :q ESCAPE '!'
+                    OR lower(concat(u.first_name, ' ', u.last_name)) LIKE :q ESCAPE '!'
+                    OR lower(u.email) LIKE :q ESCAPE '!')
                AND (:active IS NULL OR m.active = :active)
                AND (:role IS NULL OR m.membership_role = :role)
             """, nativeQuery = true)
@@ -97,3 +97,4 @@ public interface CompanyMembershipRepository extends JpaRepository<CompanyMember
     Optional<CompanyMembership> lockByIdAndCompanyId(@Param("id") UUID id,
             @Param("companyId") UUID companyId);
 }
+

@@ -22,10 +22,6 @@ public class MatchScoreAggregator {
         Objects.requireNonNull(components, "components");
         if (components.size() != MatchComponent.values().length)
             throw new IllegalArgumentException("all match components are required");
-        ComponentScore semantic = Objects.requireNonNull(components.get(MatchComponent.SEMANTIC), "semantic");
-        if (!semantic.applicable())
-            throw new IllegalArgumentException("semantic component must be applicable");
-
         BigDecimal applicableBaseTotal = BigDecimal.ZERO;
         for (MatchComponent component : MatchComponent.values()) {
             ComponentScore value = Objects.requireNonNull(components.get(component), component.name());
@@ -59,11 +55,10 @@ public class MatchScoreAggregator {
             case EDUCATION -> properties.getEducationWeight();
             case LOCATION -> properties.getLocationWeight();
             case LANGUAGE -> properties.getLanguageWeight();
-            case SEMANTIC -> properties.getSemanticWeight();
         };
     }
 
-    public enum MatchComponent { SKILL, EXPERIENCE, EDUCATION, LOCATION, LANGUAGE, SEMANTIC }
+    public enum MatchComponent { SKILL, EXPERIENCE, EDUCATION, LOCATION, LANGUAGE }
 
     public record WeightedComponent(boolean applicable, BigDecimal score, BigDecimal effectiveWeight,
             String evidence) {

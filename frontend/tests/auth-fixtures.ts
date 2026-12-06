@@ -1,5 +1,5 @@
-import type { ApiRole, SessionView, TokenResponse } from "../src/auth-api";
-import type { Role } from "../src/data";
+import type { ApiRole, SessionView, TokenResponse } from "../src/features/auth/auth-api";
+import type { Role } from "../src/shared/data";
 
 const apiRole: Record<Role, ApiRole> = {
   candidate: "CANDIDATE",

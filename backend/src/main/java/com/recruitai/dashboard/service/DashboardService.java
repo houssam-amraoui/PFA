@@ -54,7 +54,7 @@ public class DashboardService {
                 new ProfileSummary(profile.version(), profile.missingSections()),
                 cvs.summary(userId, role), matching.candidate(userId, role, PREVIEW_LIMIT),
                 applications.candidate(userId, role, PREVIEW_LIMIT),
-                interviews.candidate(userId, role, asOf, PREVIEW_LIMIT), 0L);
+                interviews.candidate(userId, role, asOf, PREVIEW_LIMIT));
     }
 
     public com.recruitai.dashboard.dto.DashboardDtos.CompanyDashboard company(
@@ -70,7 +70,7 @@ public class DashboardService {
                         company.id(), company.name(), company.verificationStatus()),
                 jobs.company(companyId, userId, role, PREVIEW_LIMIT),
                 applications.company(companyId, userId, role, PREVIEW_LIMIT),
-                interviews.company(companyId, userId, role, asOf, PREVIEW_LIMIT), 0L);
+                interviews.company(companyId, userId, role, asOf, PREVIEW_LIMIT));
     }
 
     private static ApiException notFound() {

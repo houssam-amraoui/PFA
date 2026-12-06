@@ -32,8 +32,7 @@ public class CandidateProfileMapper {
         List<LocationView> locations = profile.preferredLocations().stream()
                 .sorted(Comparator.comparing(PreferredLocation::country).thenComparing(PreferredLocation::cityKey))
                 .map(item -> new LocationView(item.city(), item.country())).toList();
-        ReadinessView readiness = new ReadinessView(Readiness.NOT_READY, Readiness.NOT_READY,
-                "NO_ANALYZED_PROFILE", null);
+        ReadinessView readiness = new ReadinessView(Readiness.NOT_READY, "NO_ANALYZED_PROFILE", null);
         return new CandidateProfileView(profile.id(), profile.userId(), user.email(), user.firstName(), user.lastName(),
                 profile.city(), profile.country(), profile.phone(), profile.headline(), profile.summary(),
                 profile.totalExperienceYears(), profile.educationLevel(), skills, experiences, education,

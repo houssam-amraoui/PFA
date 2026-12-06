@@ -3,8 +3,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
-import { formatMessage, messages } from "../src/messages";
-import { Button, Modal, Notice } from "../src/ui";
+import { formatMessage, messages } from "../src/shared/messages";
+import { Button, Modal, Notice } from "../src/components/ui";
 
 function ModalHarness() {
   const [open, setOpen] = useState(false);

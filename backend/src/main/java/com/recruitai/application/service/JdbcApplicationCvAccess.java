@@ -19,7 +19,7 @@ public class JdbcApplicationCvAccess implements ApplicationCvAccess, Application
         if (!applicationTableExists()) return false;
         return Boolean.TRUE.equals(jdbc.queryForObject(
                 "select exists(select 1 from job_applications where cv_document_id=?)",
-                Boolean.class, cvId));
+                Boolean.class, cvId.toString()));
     }
 
     @Override
@@ -33,7 +33,7 @@ public class JdbcApplicationCvAccess implements ApplicationCvAccess, Application
                     join company_memberships m on m.company_id = j.company_id
                     where a.id = ? and a.cv_document_id = ? and m.user_id = ? and m.active = true
                 )
-                """, Boolean.class, applicationId, cvId, userId));
+                """, Boolean.class, applicationId.toString(), cvId.toString(), userId.toString()));
     }
 
     @Override
@@ -44,12 +44,17 @@ public class JdbcApplicationCvAccess implements ApplicationCvAccess, Application
                 select id, current_status, cv_document_id from job_applications
                  where candidate_profile_id = ? and job_id = ? order by submitted_at desc, id asc limit 1
                 """, rs -> rs.next() ? Optional.of(new LatestApplication(
-                        rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class))) : Optional.empty(),
-                candidateProfileId, jobId);
+                        UUID.fromString(rs.getString(1)), rs.getString(2), UUID.fromString(rs.getString(3)))) : Optional.empty(),
+                candidateProfileId.toString(), jobId.toString());
     }
 
     private boolean applicationTableExists() {
         return Boolean.TRUE.equals(jdbc.queryForObject(
-                "select to_regclass('public.job_applications') is not null", Boolean.class));
+                """
+                select exists(
+                    select 1 from information_schema.tables
+                    where table_schema = database() and table_name = 'job_applications'
+                )
+                """, Boolean.class));
     }
 }

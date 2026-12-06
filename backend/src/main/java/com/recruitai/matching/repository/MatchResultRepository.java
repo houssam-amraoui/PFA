@@ -20,4 +20,5 @@ public interface MatchResultRepository extends JpaRepository<MatchResult, UUID> 
 
     List<MatchResult> findByCandidateProfileIdOrderByTotalScoreDescIdAsc(UUID candidateProfileId);
     List<MatchResult> findByJobIdOrderByTotalScoreDescIdAsc(UUID jobId);
+    void deleteByCandidateProfileIdAndSourceAnalysisId(UUID candidateProfileId, UUID sourceAnalysisId);
 }

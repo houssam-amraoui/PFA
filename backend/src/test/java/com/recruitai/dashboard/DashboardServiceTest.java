@@ -63,7 +63,7 @@ class DashboardServiceTest {
                 new CvDashboardAccess.Summary(0, null, 0, 0, 0, 0, null));
         when(matching.candidate(userId, "CANDIDATE", 5)).thenReturn(new MatchingDashboardAccess.Summary(
                 new MatchingDashboardAccess.DashboardReadiness(
-                        Readiness.NOT_READY, Readiness.NOT_READY, "NO_ANALYZED_PROFILE", NOW), 0, java.util.List.of()));
+                        Readiness.NOT_READY, "NO_ANALYZED_PROFILE", NOW), 0, java.util.List.of()));
         when(applications.candidate(userId, "CANDIDATE", 5)).thenReturn(
                 new ApplicationDashboardAccess.CandidateSummary(0, Map.of(), java.util.List.of()));
         when(interviews.candidate(userId, "CANDIDATE", NOW, 5)).thenReturn(
@@ -75,7 +75,6 @@ class DashboardServiceTest {
         assertThat(result.profile().version()).isEqualTo(7);
         assertThat(result.profile().missingSections())
                 .containsExactly(CandidateDashboardAccess.MissingSection.PREFERENCES);
-        assertThat(result.unreadNotificationCount()).isZero();
         verify(matching).candidate(userId, "CANDIDATE", 5);
         verify(applications).candidate(userId, "CANDIDATE", 5);
         verify(interviews).candidate(userId, "CANDIDATE", NOW, 5);

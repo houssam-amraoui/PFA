@@ -2,7 +2,7 @@
 
 ## 1. Scope and notation
 
-Target REST contract for [PRD.md](PRD.md), [SCREEN_INVENTORY.md](SCREEN_INVENTORY.md), and [ARCHITECTURE.md](ARCHITECTURE.md). This document defines the later integration of the React frontend with the single Spring Boot application. No endpoints or application code are implemented by this document. PostgreSQL, pgvector, storage, and AI providers remain behind that application; browsers never call them directly.
+Target REST contract for [PRD.md](PRD.md), [SCREEN_INVENTORY.md](SCREEN_INVENTORY.md), and [ARCHITECTURE.md](ARCHITECTURE.md). MySQL 8.4, storage, and AI providers remain behind the single Spring Boot application; browsers never call them directly.
 
 Every path below is relative to `/api/v1`. Tables specify method, path, request, successful response, access, and endpoint-specific failures. Common errors and validation rules in sections 2–3 apply to **every** endpoint. `—` means no request body, or no response body for 204. Named schemas are defined below; they are contract notation, not implementation code.
 
@@ -24,7 +24,7 @@ Choices not fixed by the source documents, including limits and enum members, ar
 - `q` is trimmed case-insensitive text, 1–200 characters if supplied, and searches only the fields specified for that collection. Omit empty filters. Enum list filters use repeated parameters, e.g. `status=SUBMITTED&status=SHORTLISTED`. Values within a field are OR; different fields are AND. Filters and access predicates apply before pagination/counts.
 - Date filters use instants: `from` inclusive, `to` exclusive, with `from<to`. Numeric `min`/`max` pairs are inclusive and require `min<=max`. Booleans are `true` or `false`.
 - Mutable resource responses include `version`. Content/state mutations require that version in their payload. DELETE uses `?version=N`, avoiding a DELETE body. A mismatch returns 409 `VERSION_CONFLICT`; refetch before resubmitting. Creation starts at version 0. A change in a nested owned entry increments its aggregate's version.
-- Favorite and notification read-state setters are intentionally idempotent without versions. Primary-CV selection also requires the profile version because it affects multiple CVs. Interview creation requires the application version. These exceptions are explicit below.
+- Primary-CV selection also requires the profile version because it affects multiple CVs. Interview creation requires the application version. These exceptions are explicit below.
 - 201 includes `Location` for the created resource. Pollable 202 responses include `Location` for the polling resource and `Retry-After: 3`; generic recovery/verification delivery acknowledgements have neither a polling resource nor those headers. 204 has no body. 429/temporary 503 include `Retry-After` when known. Clients must not blindly retry non-idempotent POST requests after an uncertain network result; first reconcile through the relevant list/detail.
 
 ## 3. Errors, validation, and shared enums
@@ -83,7 +83,6 @@ Professional summary at most 5000; descriptions at most 10000; cover letters and
 | ApplicationStatus | `SUBMITTED`, `UNDER_REVIEW`, `SHORTLISTED`, `INTERVIEW`, `ACCEPTED`, `REJECTED`, `WITHDRAWN` |
 | InterviewMode | `ONSITE`, `PHONE`, `VIDEO` |
 | CandidateResponse | `PENDING`, `ACCEPTED`, `DECLINED` |
-| NotificationType | `APPLICATION_SUBMITTED`, `APPLICATION_STATUS_CHANGED`, `INTERVIEW_SCHEDULED`, `INTERVIEW_UPDATED`, `INTERVIEW_RESPONSE_CHANGED` |
 
 Education null means unknown/no explicit requirement; `NONE` is a known no-qualification value. Application status is distinct from candidate interview response. Unknown enum values are never silently coerced.
 
@@ -147,7 +146,7 @@ ProfessionalView = ProfessionalInput with skills replaced by
   (SkillInput + {id:UUID, source:"MANUAL"|"AI_REVIEWED"|"AI"})[],
   languages replaced by (LanguageInput + {id:UUID})[],
   experiences/education/certifications each enriched with {id:UUID}
-ReadinessView = {embedding:Readiness, matching:Readiness,
+ReadinessView = {matching:Readiness,
   reasonCode:string|null, updatedAt:Instant|null}
 CandidateProfile = ProfileInput with professional fields from ProfessionalView,
   plus {id:UUID, userId:UUID, email:string, version:integer,
@@ -182,7 +181,7 @@ AnalysisReview = {latest:AnalysisView, lastCompleted:AnalysisView|null,
   profileVersion:integer, sourceAnalysisId:UUID|null}
 ```
 
-`result` contains suggested headline/summary, experience years, skills, education, experiences, certifications, and languages, mapped to the professional editor schema. Unavailable optional extracted values are null/empty arrays; never fabricated. Pending/processing/failed attempts have null result. `lastCompleted` preserves a previous successful analysis during a retry. `importedProfileVersion` is non-null only when that attempt initialized the empty canonical profile automatically. Raw text, raw AI JSON, storage filenames/paths, vectors, and provider secrets are absent.
+`result` contains suggested headline/summary, experience years, skills, education, experiences, certifications, and languages, mapped to the professional editor schema. Unavailable optional extracted values are null/empty arrays; never fabricated. Pending/processing/failed attempts have null result. `lastCompleted` preserves a previous successful analysis during a retry. `importedProfileVersion` is non-null only when that attempt initialized the empty canonical profile automatically. Raw text, raw AI JSON, storage filenames/paths, and provider secrets are absent.
 
 | Method / endpoint | Request/query | Success | Access | Specific validation/errors |
 |---|---|---|---|---|
@@ -199,7 +198,7 @@ AnalysisReview = {latest:AnalysisView, lastCompleted:AnalysisView|null,
 
 Upload validates extension, detected MIME, signature/container, resource limits, and non-empty content; default accepted MIME values are `application/pdf` and `application/vnd.openxmlformats-officedocument.wordprocessingml.document`. Client-reported MIME is insufficient. File storage and metadata succeed before 201; latest analysis starts PENDING. New uploads are not automatically primary. Primary selection atomically clears any previous primary and changes no application or professional content.
 
-Analysis status is polled with bounded backoff starting at three seconds; no fabricated percent complete. Stop at terminal state or navigation. Safe failure codes include `TEXT_EXTRACTION_FAILED`, `NO_EXTRACTABLE_TEXT`, `PROVIDER_UNAVAILABLE`, `PROVIDER_TIMEOUT`, `INVALID_AI_OUTPUT`, `PROCESSING_FAILED`. AI errors do not prevent submitting a stored CV. A completed extraction may coexist with pending/failed embeddings.
+Analysis status is polled with bounded backoff starting at three seconds; no fabricated percent complete. Stop at terminal state or navigation. Safe failure codes include `TEXT_EXTRACTION_FAILED`, `NO_EXTRACTABLE_TEXT`, `PROVIDER_UNAVAILABLE`, `PROVIDER_TIMEOUT`, `INVALID_AI_OUTPUT`, `PROCESSING_FAILED`. AI errors do not prevent submitting a stored CV.
 
 Saving corrections adopts that completed analysis as the canonical source and replaces only professional content, preserving personal information/preferences/visibility. A stale profileVersion returns 409 without applying partial edits. Reanalysis does not erase previous completed results or overwrite reviewed profile changes. Deleting a source CV preserves reviewed professional entries but detaches the analyzed source and invalidates affected matches until another analysis is adopted.
 
@@ -239,7 +238,7 @@ Company logo is an optional read-only configured asset in this MVP; no logo-uplo
 
 POST members initiates an invitation, not an active membership, preserving the architecture route. Pending invitations appear alongside the membership list in the existing management screen using the invitation collection. Resending while still pending returns conflict; after expiry a new invitation can be issued. No token is returned. Delivery acceptance must succeed before reporting creation; on uncertain failure the frontend checks invitation list before retrying. Existing memberships, including inactive ones, cannot move companies. Member activation never overrides a globally disabled user. Preserve at least one active enabled company administrator.
 
-## 8. Job discovery, management, and favorites
+## 8. Job discovery and management
 
 ```text
 JobSkillInput = {name:string,required:boolean,weight:number}
@@ -252,39 +251,35 @@ JobCard = {id:UUID,title:string,company:{id:UUID,name:string,logoUrl:string|null
   city:string|null,country:string|null,workMode:WorkMode|null,
   contractType:ContractType|null,minimumExperienceYears:number|null,
   status:JobStatus,applicationDeadline:Instant|null,publishedAt:Instant|null,
-  eligibility:{canApply:boolean,reasonCode:string|null},favorite:boolean|null}
+  eligibility:{canApply:boolean,reasonCode:string|null}}
 JobDetail = JobCard + {description:string|null,educationLevel:EducationLevel|null,
   skills:(JobSkillInput + {id:UUID})[],languages:(JobLanguageInput + {id:UUID})[],
   currentApplication:{id:UUID,status:ApplicationStatus}|null}
 ManagedJob = JobDetail + {version:integer,createdAt:Instant,updatedAt:Instant,
   createdByUserId:UUID,readiness:ReadinessView,applicationCount:integer,
   allowedActions:("EDIT"|"PUBLISH"|"CLOSE"|"ARCHIVE"|"VIEW_MATCHES")[]}
-FavoriteView = {id:UUID,job:JobCard,savedAt:Instant,available:boolean}
 ```
 
-`favorite` is null for non-candidates. `currentApplication` is the candidate's latest submission for this job (by submittedAt then ID), otherwise null; accepted/active submissions block another application. `canApply` is false for non-candidates and ineligible jobs; reason codes are `SIGN_IN_REQUIRED`, `CANDIDATE_REQUIRED`, `JOB_UNAVAILABLE`, `COMPANY_UNVERIFIED`, `DEADLINE_PASSED`, `APPLICATION_EXISTS`, or null. Selecting a stored CV is checked on submission, not hidden by the job search filter.
+`currentApplication` is the candidate's latest submission for this job (by submittedAt then ID), otherwise null; accepted/active submissions block another application. `canApply` is false for non-candidates and ineligible jobs; reason codes are `SIGN_IN_REQUIRED`, `CANDIDATE_REQUIRED`, `JOB_UNAVAILABLE`, `COMPANY_UNVERIFIED`, `DEADLINE_PASSED`, `APPLICATION_EXISTS`, or null. Selecting a stored CV is checked on submission, not hidden by the job search filter.
 
 `JobFilters`: `q` searches title/description/company name; repeated `workMode`, `contractType`, `skill` (normalized name); `city`, `country`, `companyId`; `minExperience`, `maxExperience` filter the job's required years (null excluded when bounded); `educationLevel` repeated. Location equality is case-insensitive. Repeated skill values match ANY requested skill. Public results require VERIFIED company + PUBLISHED + future deadline.
 
 | Method / endpoint | Request/query | Success | Access | Specific validation/errors |
 |---|---|---|---|---|
 | GET `/jobs` | Page + JobFilters; sort `publishedAt` (default desc), `title`, `applicationDeadline` | 200 Page<JobCard> | Public | 400 filters/ranges |
-| GET `/jobs/{id}` | — | 200 ManagedJob for R owner; JobDetail otherwise | Public if eligible; C retained favorite/application may read unavailable job; R own company | 404 inaccessible/draft; historical candidate reads omit management fields |
+| GET `/jobs/{id}` | — | 200 ManagedJob for R owner; JobDetail otherwise | Public if eligible; C retained application may read unavailable job; R own company | 404 inaccessible/draft; historical candidate reads omit management fields |
 | GET `/companies/{id}/jobs` | Page; `q` title/description, repeated `status`, `workMode`, `contractType`; sort `createdAt` (default desc), `title`, `applicationDeadline`, `status` | 200 Page<ManagedJob> | R | 400 filters |
 | POST `/jobs` | JobInput (company derived from membership) | 201 ManagedJob, DRAFT; Location `/jobs/{id}` | R | 400 draft fields; 403 active membership required |
 | PUT `/jobs/{id}` | JobInput + `{version:integer}` | 200 ManagedJob | R | 400 fields; 409 `JOB_NOT_EDITABLE`, version conflict |
 | POST `/jobs/{id}/publish` | `{version:integer}` | 200 ManagedJob | R, VERIFIED company | 400 missing publication fields/deadline; 409 `COMPANY_NOT_VERIFIED`, `INVALID_JOB_TRANSITION`, version conflict |
 | POST `/jobs/{id}/close` | `{version:integer}` | 200 ManagedJob | R | 409 `INVALID_JOB_TRANSITION`, version conflict |
 | DELETE `/jobs/{id}` | `version` required | 204; archive, retain history | R | 409 version conflict |
-| GET `/favorites` | Page; `q` title/company, `available:boolean`; sort `savedAt` (default desc), `title` | 200 Page<FavoriteView> | C | 400 filters |
-| POST `/jobs/{id}/favorite` | — | 204; create if absent | C, eligible public job | 409 `JOB_UNAVAILABLE`; repeat existing favorite returns 204 even if subsequently unavailable |
-| DELETE `/jobs/{id}/favorite` | — | 204 including already absent | C | No existence disclosure for another user's data |
 
 Drafts require a title; other scalar requirements may be null, arrays empty. Every supplied value still obeys limits and cross-field validation. Publishing requires description, work mode, contract type, future deadline, and country/city for ONSITE/HYBRID. Remote location is optional. Experience/education/skills/languages may be unspecified (no requirement). Supplied draft deadlines must be future on create/edit; reading an expired draft is allowed. Published edits enforce publication validation and trigger recalculation. CLOSED/ARCHIVED jobs cannot be edited.
 
 Maximum 100 job skills and 30 languages. Skill weight is (0,100], up to two decimals; default form value 1. Required skill effective weight is `2*weight`, optional is `weight`; every required effective weight must exceed every optional effective weight. Duplicate normalized requirements are invalid. Never accept a client-supplied total score or company ownership.
 
-Lifecycle: DRAFT → PUBLISHED → CLOSED → ARCHIVED; DRAFT/PUBLISHED may also archive. No reopen. Repeated archive of an already archived authorized job returns 204. Create-and-publish is two calls; failed publish preserves the saved draft. Favorites retain an unavailable job card, show `available:false`, and disable applying. A former favorite alone does not expose draft jobs that were never public. Sort null values last for all nullable sortable fields.
+Lifecycle: DRAFT → PUBLISHED → CLOSED → ARCHIVED; DRAFT/PUBLISHED may also archive. No reopen. Repeated archive of an already archived authorized job returns 204. Create-and-publish is two calls; failed publish preserves the saved draft. Sort null values last for all nullable sortable fields.
 
 ## 9. Recommendations, ranking, and explanations
 
@@ -292,7 +287,7 @@ Lifecycle: DRAFT → PUBLISHED → CLOSED → ARCHIVED; DRAFT/PUBLISHED may also
 ScoreComponent = {applicable:boolean,score:number|null,effectiveWeight:number,evidence:string}
 MatchScore = {id:UUID,totalScore:number,
   components:{skills:ScoreComponent,experience:ScoreComponent,education:ScoreComponent,
-    locationAndWorkMode:ScoreComponent,language:ScoreComponent,semantic:ScoreComponent},
+    locationAndWorkMode:ScoreComponent,language:ScoreComponent},
   matchedSkills:{id:UUID,name:string}[],missingRequiredSkills:{id:UUID,name:string}[],
   missingOptionalSkills:{id:UUID,name:string}[],explanation:string,
   calculatedAt:Instant,stale:boolean,sourceCvId:UUID,sourceAnalysisId:UUID,
@@ -321,9 +316,9 @@ Ranking IDs are stable pair/result IDs, not row numbers. Discovery includes only
 | GET `/jobs/{id}/candidate-matches` | Page; `minScore`, `city`, `country`, `minExperience`, `maxExperience`, repeated `educationLevel`, repeated `applicationStatus` (ApplicationStatus or `NONE`); sort `totalScore` (default desc), `totalExperienceYears`, `displayName` | 200 Ranking<CandidateMatchCard> | R, own eligible published job, VERIFIED company | 400 ranges; 409 `JOB_NOT_ELIGIBLE`, `COMPANY_NOT_VERIFIED` |
 | GET `/jobs/{id}/candidate-matches/{candidateId}` | — | 200 CandidateMatchDetail | R, same eligibility + enabled DISCOVERABLE candidate with current analyzed source | 404 candidate no longer discoverable; 409 job/company eligibility |
 
-Score components follow architecture section 12: 45% skills, 20% experience, 10% education, 10% location/work mode, 5% languages, 10% semantic. Return effective weights after documented redistribution; inapplicable components have null score and zero weight. Values round to two decimals; do not recompute totals in the browser. Unknown candidate data for an explicit requirement is a scored zero with evidence. Optional languages do not count as required minimums.
+Score components are 50% skills, 22% experience, 11% education, 11% location/work mode, and 6% languages. Return effective weights after documented redistribution; inapplicable components have null score and zero weight. Values round to two decimals; do not recompute totals in the browser. Unknown candidate data for an explicit requirement is a scored zero with evidence. Optional languages do not count as required minimums.
 
-`state=READY` requires a current score. Pending/processing/failed work may return a previous score only with `stale:true`; without a previous score it is null. `NOT_READY` reasons include `NO_ANALYZED_PROFILE` and `RESOURCE_INELIGIBLE`; other reasons include `EMBEDDING_PENDING`, `EMBEDDING_FAILED`, `RECALCULATING`. No fabricated zero score for missing AI output.
+`state=READY` requires a current score. Pending/processing/failed work may return a previous score only with `stale:true`; without a previous score it is null. `NOT_READY` reasons include `NO_ANALYZED_PROFILE` and `RESOURCE_INELIGIBLE`; recalculation uses `RECALCULATING`. No fabricated zero score is returned while deterministic matching is pending.
 
 Rankings list only pairs with a stored score, including explicitly stale ones, and order/filter by that displayed stored score. `totalElements` counts those rows after all filters including minScore; it does not imply all eligible pairs have finished. Summary counts apply after non-score filters: `eligibleCount=scoredCount+unscoredCount`, `staleCount<=scoredCount`. Counts and page contents share an asOf snapshot. Unscored eligible pairs appear in counts, not as zero-ranked candidates/jobs. Poll while readiness is pending/processing; failed readiness enables retry of reads later, with no provider call in GET.
 
@@ -374,7 +369,7 @@ Status transitions:
 | INTERVIEW | ACCEPTED, REJECTED | Withdraw |
 | ACCEPTED, REJECTED, WITHDRAWN | None | None |
 
-Application creation stores the exact owned, available CV; AI completion is not required. Initial history has null fromStatus. Active and ACCEPTED submissions block duplicates; REJECTED/WITHDRAWN permit a new application if job/company/deadline remain eligible. On uncertain submission response, query the candidate list with jobId before retrying. Status/history/required notifications commit together. Recruiter notes remain private even if history is downloaded or dashboard data is assembled. Verification loss prevents new submissions/discovery but not access to existing applications by active company members.
+Application creation stores the exact owned, available CV; AI completion is not required. Initial history has null fromStatus. Active and ACCEPTED submissions block duplicates; REJECTED/WITHDRAWN permit a new application if job/company/deadline remain eligible. On uncertain submission response, query the candidate list with jobId before retrying. Status and history commit together. Recruiter notes remain private even if history is downloaded or dashboard data is assembled. Verification loss prevents new submissions/discovery but not access to existing applications by active company members.
 
 ## 11. Interviews and invitations
 
@@ -397,21 +392,9 @@ InterviewView = InterviewInput + {id:UUID,version:integer,applicationId:UUID,
 
 Scheduling accepts SHORTLISTED/INTERVIEW applications; first schedule transitions SHORTLISTED to INTERVIEW atomically. Multiple interview records are permitted; no cancellation/deletion workflow is introduced. `scheduledAt` must be future at creation and edit. It must contain an explicit UTC offset; `timeZone` must be a valid IANA identifier consistent with that offset at the instant. Reject nonexistent local times/offset mismatches; ambiguous daylight-saving times must be resolved by the explicit offset. Responses return scheduledAt in UTC plus original timeZone for rendering; editing should construct the local zoned time again.
 
-ONSITE requires a nonblank address, VIDEO a safe HTTP(S) meeting URL, PHONE a nonblank dial-in number or call instructions in locationOrUrl. Address/phone instructions at most 500; URLs use common URL limit. A change of time, zone, mode, or location/link resets response to PENDING; instruction-only changes preserve response. Both notify the candidate. Scheduling/responding is forbidden after a terminal application state. Pending response changes once to ACCEPTED/DECLINED before start. A same-response retry returns 200 without duplicate events when its version is current, or when the last mutation was that exact response from the supplied version (current version is then supplied version + 1). Any intervening edit prevents this exception. Recheck application/time eligibility even on retries. A version mismatch after rescheduling returns 409 even if response text matches, so an old acceptance cannot accept a new slot. Decline does not reject/withdraw the application. Historical interviews remain readable.
+ONSITE requires a nonblank address, VIDEO a safe HTTP(S) meeting URL, PHONE a nonblank dial-in number or call instructions in locationOrUrl. Address/phone instructions at most 500; URLs use common URL limit. A change of time, zone, mode, or location/link resets response to PENDING; instruction-only changes preserve response. Scheduling/responding is forbidden after a terminal application state. Pending response changes once to ACCEPTED/DECLINED before start. A same-response retry returns 200 without duplicate events when its version is current, or when the last mutation was that exact response from the supplied version (current version is then supplied version + 1). Any intervening edit prevents this exception. Recheck application/time eligibility even on retries. A version mismatch after rescheduling returns 409 even if response text matches, so an old acceptance cannot accept a new slot. Decline does not reject/withdraw the application. Historical interviews remain readable.
 
-## 12. Notifications and shared navigation
-
-`NotificationView = {id:UUID,type:NotificationType,title:string,message:string,relatedEntityType:"APPLICATION"|"INTERVIEW"|"JOB",relatedEntityId:UUID,read:boolean,createdAt:Instant}`.
-
-| Method / endpoint | Request/query | Success | Access | Specific validation/errors |
-|---|---|---|---|---|
-| GET `/notifications` | Page; `read`, repeated `type`; sort `createdAt` (default desc) | 200 Page<NotificationView> + `{unreadCount:integer}` | Session recipient only | 400 filters |
-| PATCH `/notifications/{id}/read` | `{read:boolean}` | 200 NotificationView | Session recipient only | 404 inaccessible; setter is idempotent |
-| PATCH `/notifications/read-all` | `{read:true,through:Instant}` | 200 `{updatedCount:integer,unreadCount:integer}` | Session recipient only | 400 read must be true, through cannot be future |
-
-`unreadCount` is recipient-wide, independent of list filters. For read-all, use the latest loaded notification's createdAt; all recipient notifications at/before that instant become read, including unloaded pages. Later notifications remain unread. With an empty list there is nothing to mark. Target type/ID determines role-appropriate frontend navigation, not an arbitrary server-provided URL. Opening a notification does not implicitly mark it read; send the PATCH. A removed/inaccessible target produces safe 404 without disclosing data. No separate notification settings or delivery APIs are needed.
-
-## 13. Dashboards
+## 12. Dashboards
 
 All counts are integers computed within the caller's scope. Dashboard previews have an explicit fixed maximum of five records, newest first except interviews (soonest first) and recommendations (highest score first); they are bounded summaries, not pageable collections. Full lists use their respective endpoints. `asOf` is the aggregation timestamp; separate module reads may finish moments apart and the DTO is not a historical reporting snapshot.
 
@@ -422,17 +405,16 @@ CandidateDashboard = {asOf:Instant,
     completed:integer,failed:integer,latest:CvView|null},
   recommendations:{readiness:ReadinessView,scoredCount:integer,top:Recommendation[]},
   applications:{total:integer,byStatus:map<ApplicationStatus,integer>,recent:ApplicationCard[]},
-  interviews:{upcomingCount:integer,upcoming:InterviewView[]},unreadNotificationCount:integer}
+  interviews:{upcomingCount:integer,upcoming:InterviewView[]}}
 CompanyDashboard = {asOf:Instant,company:{id:UUID,name:string,verificationStatus:Verification},
   jobs:{total:integer,byStatus:map<JobStatus,integer>,recent:ManagedJob[]},
   applications:{total:integer,newCount:integer,byStatus:map<ApplicationStatus,integer>,
     recent:RecruiterApplicationCard[]},
-  interviews:{upcomingCount:integer,upcoming:InterviewView[]},unreadNotificationCount:integer}
+  interviews:{upcomingCount:integer,upcoming:InterviewView[]}}
 AdminDashboard = {asOf:Instant,users:{total:integer,enabled:integer,disabled:integer,
     byRole:map<Role,integer>},companies:{total:integer,byVerification:map<Verification,integer>},
   jobs:{total:integer,byStatus:map<JobStatus,integer>},
-  applications:{total:integer,byStatus:map<ApplicationStatus,integer>},
-  unreadNotificationCount:integer}
+  applications:{total:integer,byStatus:map<ApplicationStatus,integer>}}
 ```
 
 Maps include every enum key with zero when absent. Candidate profile missingSections is a readiness hint: BASICS lacks country/city; PROFESSIONAL lacks headline or any skill/experience; PREFERENCES has no preferred title/mode/contract. It never becomes a hidden application prerequisite. CV status counts use each active document's latest attempt. New company applications means current SUBMITTED, not a per-recruiter unread state. Upcoming interviews start after asOf, have nonterminal applications, and are not declined. Counts reflect these predicates consistently.
@@ -443,7 +425,7 @@ Maps include every enum key with zero when absent. Candidate profile missingSect
 | GET `/companies/{id}/dashboard` | — | 200 CompanyDashboard | R | 404 wrong company; setup user uses auth/me and Create company |
 | GET `/admin/dashboard` | — | 200 AdminDashboard | PA | Common errors |
 
-## 14. Platform administration
+## 13. Platform administration
 
 ```text
 AdminUser = UserIdentity + {createdAt:Instant,updatedAt:Instant,
@@ -458,7 +440,7 @@ AdminJob = JobDetail + {version:integer,createdAt:Instant,updatedAt:Instant,
   allowedActions:("CLOSE"|"ARCHIVE")[]}
 ```
 
-For AdminJob, candidate-only favorite/currentApplication are null and canApply false. Admin projections exclude credentials, session hashes, recovery secrets, private notes, raw analyses, and candidate files. Company verification reasons are visible to company admins; job moderation reasons stay in administrative views in this MVP.
+For AdminJob, candidate-only currentApplication is null and canApply false. Admin projections exclude credentials, session hashes, recovery secrets, private notes, raw analyses, and candidate files. Company verification reasons are visible to company admins; job moderation reasons stay in administrative views in this MVP.
 
 | Method / endpoint | Request/query | Success | Access | Specific validation/errors |
 |---|---|---|---|---|
@@ -475,7 +457,7 @@ For AdminJob, candidate-only favorite/currentApplication are null and canApply f
 
 Verification decisions may change PENDING/REJECTED to VERIFIED and PENDING/VERIFIED to REJECTED; repeat same value with current version returns unchanged 200. No API resets to PENDING. Rejection immediately removes company jobs from discovery/new applications without deleting existing records. Admin close requires PUBLISHED; archive accepts DRAFT/PUBLISHED/CLOSED. No hard-delete, role editing, account creation, or impersonation route is introduced. Disable revokes sessions; re-enable does not restore old sessions. Protect self/last-admin lockout and audit decisions, moderation, and file access.
 
-## 15. Screen-to-contract coverage
+## 14. Screen-to-contract coverage
 
 Every inventory screen is mapped below. Child controls (dialogs, retries, empty/loading/error states) use these same contracts. Company admins reuse recruiter APIs subject to CA-only mutations; responsive layout and keyboard behavior need no separate API.
 
@@ -486,7 +468,6 @@ Every inventory screen is mapped below. Child controls (dialogs, retries, empty/
 | Account verification | POST auth/verify-email, auth/resend-verification |
 | Forgot password | POST auth/forgot-password |
 | Reset password | POST auth/reset-password |
-| Notifications | GET notifications; PATCH notification read/read-all; authorized target GET |
 | Account settings | GET auth/me; POST auth/change-password, auth/logout |
 | Candidate dashboard | GET candidates/me/dashboard |
 | Candidate profile | GET candidates/me |
@@ -495,10 +476,9 @@ Every inventory screen is mapped below. Child controls (dialogs, retries, empty/
 | Upload CV | GET cvs/upload-policy; POST cvs |
 | CV detail | GET CV/analysis; GET download; PATCH primary; POST reanalyze; DELETE CV |
 | CV analysis review | GET/PUT CV analysis; POST reanalyze; GET candidates/me for merge/version |
-| Job search | GET jobs; POST/DELETE favorite |
-| Recommended jobs | GET candidates/me/recommendations; POST/DELETE favorite |
-| Job detail and match explanation | GET job, candidates/me/matches/{jobId}; GET company; POST/DELETE favorite |
-| Favorites | GET favorites; DELETE favorite |
+| Job search | GET jobs |
+| Recommended jobs | GET candidates/me/recommendations |
+| Job detail and match explanation | GET job, candidates/me/matches/{jobId}; GET company |
 | Submit application | GET job, cvs; POST job applications |
 | Applications | GET candidates/me/applications |
 | Candidate application detail | GET application/history; GET interviews by applicationId; GET CV download; POST withdraw |
@@ -531,3 +511,5 @@ Every inventory screen is mapped below. Child controls (dialogs, retries, empty/
 | Admin job detail | GET admin job; POST close/archive |
 
 Implementation acceptance should check each route/schema against this contract, including all role projections, cross-company substitution, CSRF/refresh expiry, field errors, version conflicts, file retention, analysis retries, stale rankings, pagination/count consistency, and lifecycle transitions. Future OpenAPI should describe these exact DTOs and security rules. This document itself adds no backend, database, real authentication, or business-logic implementation.
+
+

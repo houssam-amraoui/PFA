@@ -70,7 +70,7 @@ public class ApplicationQueryParser {
         if (result == null) return null;
         if (result.length() > 200) throw invalid("q must contain at most 200 characters.");
         return "%" + result.toLowerCase(java.util.Locale.ROOT)
-                .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+                .replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
     }
 
     private static UUID uuid(String raw, String name) {

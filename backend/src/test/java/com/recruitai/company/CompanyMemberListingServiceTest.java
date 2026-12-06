@@ -54,7 +54,7 @@ class CompanyMemberListingServiceTest {
     void listsScopedFilteredMembersWithContractPagination() {
         MemberRow row = row(MembershipRole.RECRUITER, true, true);
         PageRequest request = PageRequest.of(1, 2);
-        when(memberships.findMemberRows(eq(companyId), eq("%rita\\%%"), eq(true),
+        when(memberships.findMemberRows(eq(companyId), eq("%rita!%%"), eq(true),
                 eq("RECRUITER"), eq("lastName"), eq("asc"), eq(request)))
                 .thenReturn(new PageImpl<>(List.of(row), request, 3));
 
@@ -104,9 +104,9 @@ class CompanyMemberListingServiceTest {
 
     private MemberRow row(MembershipRole role, boolean active, boolean enabled) {
         MemberRow row = mock(MemberRow.class);
-        when(row.getMemberId()).thenReturn(UUID.randomUUID());
-        when(row.getCompanyId()).thenReturn(companyId);
-        when(row.getUserId()).thenReturn(UUID.randomUUID());
+        when(row.getMemberId()).thenReturn(UUID.randomUUID().toString());
+        when(row.getCompanyId()).thenReturn(companyId.toString());
+        when(row.getUserId()).thenReturn(UUID.randomUUID().toString());
         when(row.getFirstName()).thenReturn("Rita");
         when(row.getLastName()).thenReturn("Recruiter");
         when(row.getEmail()).thenReturn("rita@example.com");

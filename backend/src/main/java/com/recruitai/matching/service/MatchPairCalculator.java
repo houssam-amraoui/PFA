@@ -12,20 +12,18 @@ import org.springframework.stereotype.Service;
 class MatchPairCalculator {
     private final SkillComponentScorer skills; private final ExperienceComponentScorer experience;
     private final EducationComponentScorer education; private final LocationWorkModeComponentScorer location;
-    private final LanguageComponentScorer language; private final SemanticSimilarityScorer semantic;
+    private final LanguageComponentScorer language;
     private final MatchScoreAggregator aggregator; private final MatchUpsertService upserts;
 
     MatchPairCalculator(SkillComponentScorer skills, ExperienceComponentScorer experience,
             EducationComponentScorer education, LocationWorkModeComponentScorer location,
-            LanguageComponentScorer language, SemanticSimilarityScorer semantic,
+            LanguageComponentScorer language,
             MatchScoreAggregator aggregator, MatchUpsertService upserts) {
         this.skills = skills; this.experience = experience; this.education = education; this.location = location;
-        this.language = language; this.semantic = semantic; this.aggregator = aggregator; this.upserts = upserts;
+        this.language = language; this.aggregator = aggregator; this.upserts = upserts;
     }
 
     boolean calculate(CandidateMatchSource candidate, JobMatchSource job) {
-        var semanticScore = semantic.score(candidate.id(), job.id());
-        if (semanticScore.isEmpty()) return false;
         var skillScore = skills.score(candidate.skills().stream().map(item -> item.id()).collect(Collectors.toSet()),
                 job.skills().stream().map(item -> new SkillComponentScorer.SkillRequirement(
                         item.id(), item.name(), item.required(), item.weight())).toList());
@@ -40,12 +38,10 @@ class MatchPairCalculator {
                 new LanguageComponentScorer.CandidateLanguage(item.id(), item.level())).toList(),
                 job.languages().stream().map(item -> new LanguageComponentScorer.LanguageRequirement(
                         item.id(), item.name(), item.minimumLevel(), item.required())).toList()));
-        components.put(MatchComponent.SEMANTIC, semanticScore.get());
         var aggregation = aggregator.aggregate(components);
-        var identity = semantic.identity(candidate.id(), job.id()).orElseThrow();
         upserts.upsert(new MatchUpsertService.MatchUpsertCommand(candidate.id(), job.id(),
                 candidate.sourceAnalysisId(), candidate.profileRevision(), job.contentRevision(),
-                identity.provider(), identity.model(), identity.modelRevision(), identity.dimensions(), aggregation,
+                aggregation,
                 skillScore.details().stream().map(item -> new SkillDetailData(
                         item.skillId(), item.skillName(), item.matchType())).toList()));
         return true;

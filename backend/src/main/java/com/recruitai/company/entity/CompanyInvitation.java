@@ -17,7 +17,7 @@ public class CompanyInvitation {
     @Id private UUID id;
     @Column(name = "company_id", nullable = false) private UUID companyId;
     @Column(nullable = false, length = 254) private String email;
-    @Column(name = "token_hash", nullable = false, columnDefinition = "bytea") private byte[] tokenHash;
+    @Column(name = "token_hash", nullable = false, columnDefinition = "binary(32)") private byte[] tokenHash;
     @Column(name = "invited_by", nullable = false) private UUID invitedBy;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20) private InvitationStatus status;

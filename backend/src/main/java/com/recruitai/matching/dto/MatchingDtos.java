@@ -19,7 +19,7 @@ public final class MatchingDtos {
     private MatchingDtos() {}
     public record ScoreComponent(boolean applicable, BigDecimal score, BigDecimal effectiveWeight, String evidence) {}
     public record Components(ScoreComponent skills, ScoreComponent experience, ScoreComponent education,
-            ScoreComponent locationAndWorkMode, ScoreComponent language, ScoreComponent semantic) {}
+            ScoreComponent locationAndWorkMode, ScoreComponent language) {}
     public record SkillView(UUID id, String name) {}
     public record MatchScore(UUID id, BigDecimal totalScore, Components components,
             List<SkillView> matchedSkills, List<SkillView> missingRequiredSkills,
@@ -32,7 +32,7 @@ public final class MatchingDtos {
     public record JobCard(UUID id, String title, CompanyCard company, String city, String country,
             WorkMode workMode, ContractType contractType, BigDecimal minimumExperienceYears,
             JobStatus status, Instant applicationDeadline, Instant publishedAt,
-            Eligibility eligibility, Boolean favorite) {}
+            Eligibility eligibility) {}
     public record Recommendation(UUID id, JobCard job, MatchAvailability match) {}
     public record CandidateSummary(UUID id, String displayName, String headline, String city,
             String country, BigDecimal totalExperienceYears, EducationLevel educationLevel) {}
@@ -57,7 +57,7 @@ public final class MatchingDtos {
     public record CvAccess(boolean canDownload, UUID cvId, UUID applicationId) {}
     public record CandidateMatchDetail(ProfessionalDiscovery candidate, MatchAvailability match,
             LatestApplication latestApplication, CvAccess cvAccess) {}
-    public record ReadinessView(Readiness embedding, Readiness matching, String reasonCode, Instant updatedAt) {}
+    public record ReadinessView(Readiness matching, String reasonCode, Instant updatedAt) {}
     public record Ranking<T>(List<T> items, int page, int size, long totalElements, int totalPages,
             ReadinessView readiness, long eligibleCount, long scoredCount, long staleCount,
             long unscoredCount, Instant asOf) {}

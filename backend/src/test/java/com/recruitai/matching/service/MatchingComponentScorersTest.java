@@ -93,18 +93,10 @@ class MatchingComponentScorersTest {
                 MatchComponent.EXPERIENCE, ComponentScore.inapplicable("none"),
                 MatchComponent.EDUCATION, ComponentScore.inapplicable("none"),
                 MatchComponent.LOCATION, ComponentScore.inapplicable("none"),
-                MatchComponent.LANGUAGE, ComponentScore.inapplicable("none"),
-                MatchComponent.SEMANTIC, ComponentScore.applicable(new BigDecimal("50"), "semantic")));
+                MatchComponent.LANGUAGE, ComponentScore.inapplicable("none")));
 
-        assertThat(result.totalScore()).isEqualByComparingTo("90.91");
-        assertThat(result.component(MatchComponent.SKILL).effectiveWeight()).isEqualByComparingTo("0.8181818182");
-        assertThat(result.component(MatchComponent.SEMANTIC).effectiveWeight()).isEqualByComparingTo("0.1818181818");
+        assertThat(result.totalScore()).isEqualByComparingTo("100.00");
+        assertThat(result.component(MatchComponent.SKILL).effectiveWeight()).isEqualByComparingTo("1.0000000000");
         assertThat(result.component(MatchComponent.EXPERIENCE).effectiveWeight()).isZero();
-    }
-
-    @Test
-    void clampsSemanticSimilarityBeforeNormalizing() {
-        assertThat(SemanticSimilarityScorer.fromCosineSimilarity(1.25d).score()).isEqualByComparingTo("100");
-        assertThat(SemanticSimilarityScorer.fromCosineSimilarity(-0.25d).score()).isEqualByComparingTo("0");
     }
 }

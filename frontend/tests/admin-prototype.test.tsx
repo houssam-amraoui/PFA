@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import App from "../src/App";
+import App from "../src/app/App";
 import { authConfig, sessionFor } from "./auth-fixtures";
 
 function json(body: unknown, status = 200) {
@@ -25,7 +25,7 @@ const companies = [
   { id: "2", name: "Nova Digital", description: "A product studio.", industry: "Digital products", website: "https://nova.example.com", city: "Rabat", country: "Morocco", logoUrl: null, version: 0, verificationStatus: "VERIFIED", verificationReason: null, verifiedAt: "2026-08-19T00:00:00Z", createdAt: "2026-08-18T00:00:00Z", updatedAt: "2026-08-19T00:00:00Z", memberCount: 2, jobCount: 1, allowedDecisions: ["REJECTED"] },
 ];
 const job = (id: string, status: "DRAFT" | "PUBLISHED" | "CLOSED" | "ARCHIVED") => ({
-  id, title: id === "1" ? "Backend Java Developer" : "Data Analyst", company: { id: "1", name: "Atlas Technologies", logoUrl: null }, city: "Casablanca", country: "Morocco", workMode: "HYBRID", contractType: "FULL_TIME", minimumExperienceYears: 2, status, applicationDeadline: "2026-12-01T00:00:00Z", publishedAt: status === "PUBLISHED" ? "2026-09-10T00:00:00Z" : null, eligibility: { canApply: false, reasonCode: "CANDIDATE_REQUIRED" }, favorite: null, description: "A carefully described opportunity.", educationLevel: "BACHELOR", skills: [], languages: [], currentApplication: null, version: 0, createdAt: "2026-09-01T00:00:00Z", updatedAt: "2026-09-10T00:00:00Z", companyVerification: "VERIFIED", moderation: { lastAction: null, reason: null, actedAt: null }, allowedActions: status === "PUBLISHED" ? ["CLOSE", "ARCHIVE"] : status === "DRAFT" || status === "CLOSED" ? ["ARCHIVE"] : [],
+  id, title: id === "1" ? "Backend Java Developer" : "Data Analyst", company: { id: "1", name: "Atlas Technologies", logoUrl: null }, city: "Casablanca", country: "Morocco", workMode: "HYBRID", contractType: "FULL_TIME", minimumExperienceYears: 2, status, applicationDeadline: "2026-12-01T00:00:00Z", publishedAt: status === "PUBLISHED" ? "2026-09-10T00:00:00Z" : null, eligibility: { canApply: false, reasonCode: "CANDIDATE_REQUIRED" }, description: "A carefully described opportunity.", educationLevel: "BACHELOR", skills: [], languages: [], currentApplication: null, version: 0, createdAt: "2026-09-01T00:00:00Z", updatedAt: "2026-09-10T00:00:00Z", companyVerification: "VERIFIED", moderation: { lastAction: null, reason: null, actedAt: null }, allowedActions: status === "PUBLISHED" ? ["CLOSE", "ARCHIVE"] : status === "DRAFT" || status === "CLOSED" ? ["ARCHIVE"] : [],
 });
 const jobs = [job("1", "PUBLISHED"), job("4", "DRAFT")];
 
@@ -38,7 +38,7 @@ beforeEach(() => {
     const url = new URL(String(input), "https://test.invalid");
     if (url.pathname === "/api/v1/auth/config") return json(authConfig);
     if (url.pathname === "/api/v1/auth/csrf") return json({ token: "csrf", headerName: "X-CSRF-TOKEN" });
-    if (url.pathname === "/api/v1/admin/dashboard") return json({ asOf: "2026-09-20T00:00:00Z", users: { total: 248, enabled: 240, disabled: 8, byRole: {} }, companies: { total: 32, byVerification: { PENDING: 2, VERIFIED: 29, REJECTED: 1 } }, jobs: { total: 86, byStatus: { DRAFT: 5, PUBLISHED: 60, CLOSED: 20, ARCHIVED: 1 } }, applications: { total: 412, byStatus: {} }, unreadNotificationCount: 0 });
+    if (url.pathname === "/api/v1/admin/dashboard") return json({ asOf: "2026-09-20T00:00:00Z", users: { total: 248, enabled: 240, disabled: 8, byRole: {} }, companies: { total: 32, byVerification: { PENDING: 2, VERIFIED: 29, REJECTED: 1 } }, jobs: { total: 86, byStatus: { DRAFT: 5, PUBLISHED: 60, CLOSED: 20, ARCHIVED: 1 } }, applications: { total: 412, byStatus: {} } });
     if (url.pathname === "/api/v1/admin/users") {
       const role = url.searchParams.get("role");
       const enabled = url.searchParams.get("enabled");

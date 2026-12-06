@@ -42,19 +42,17 @@ public class MatchUpsertService {
         var existing = matches.lockByCandidateProfileIdAndJobId(command.candidateProfileId(), command.jobId());
         MatchResult result = existing.orElseGet(() -> new MatchResult(
                         command.candidateProfileId(), command.jobId(), command.sourceAnalysisId(),
-                        command.profileRevision(), command.jobRevision(), command.provider(), command.model(),
-                        command.modelRevision(), command.dimensions(), command.aggregation().scoringVersion(),
+                        command.profileRevision(), command.jobRevision(), command.aggregation().scoringVersion(),
                         command.aggregation().totalScore(), stored(command, MatchComponent.SKILL),
                         stored(command, MatchComponent.EXPERIENCE), stored(command, MatchComponent.EDUCATION),
                         stored(command, MatchComponent.LOCATION), stored(command, MatchComponent.LANGUAGE),
-                        stored(command, MatchComponent.SEMANTIC), evidence, "Explanation pending", calculatedAt));
+                        evidence, "Explanation pending", calculatedAt));
         if (existing.isPresent()) {
             result.replace(command.sourceAnalysisId(), command.profileRevision(), command.jobRevision(),
-                    command.provider(), command.model(), command.modelRevision(), command.dimensions(),
                     command.aggregation().scoringVersion(), command.aggregation().totalScore(),
                     stored(command, MatchComponent.SKILL), stored(command, MatchComponent.EXPERIENCE),
                     stored(command, MatchComponent.EDUCATION), stored(command, MatchComponent.LOCATION),
-                    stored(command, MatchComponent.LANGUAGE), stored(command, MatchComponent.SEMANTIC),
+                    stored(command, MatchComponent.LANGUAGE),
                     evidence, calculatedAt);
         }
         result.replaceSkillDetails(command.skillDetails());
@@ -63,8 +61,12 @@ public class MatchUpsertService {
     }
 
     private void lockPair(UUID candidateProfileId, UUID jobId) {
-        entityManager.createNativeQuery("select pg_advisory_xact_lock(hashtext(cast(?1 as text)), hashtext(cast(?2 as text)))")
-                .setParameter(1, candidateProfileId).setParameter(2, jobId).getSingleResult();
+        // Lock in the documented job -> candidate order. These row locks are
+        // transaction-scoped in InnoDB and serialize first-insert races for a pair.
+        entityManager.createNativeQuery("select id from jobs where id = ?1 for update")
+                .setParameter(1, jobId.toString()).getSingleResult();
+        entityManager.createNativeQuery("select id from candidate_profiles where id = ?1 for update")
+                .setParameter(1, candidateProfileId.toString()).getSingleResult();
     }
 
     private MatchResult.StoredComponent stored(MatchUpsertCommand command, MatchComponent component) {
@@ -89,15 +91,12 @@ public class MatchUpsertService {
     }
 
     public record MatchUpsertCommand(UUID candidateProfileId, UUID jobId, UUID sourceAnalysisId,
-            long profileRevision, long jobRevision, String provider, String model,
-            String modelRevision, int dimensions, AggregationResult aggregation,
+            long profileRevision, long jobRevision, AggregationResult aggregation,
             List<SkillDetailData> skillDetails) {
         public MatchUpsertCommand {
             Objects.requireNonNull(candidateProfileId, "candidateProfileId");
             Objects.requireNonNull(jobId, "jobId");
             Objects.requireNonNull(sourceAnalysisId, "sourceAnalysisId");
-            Objects.requireNonNull(provider, "provider"); Objects.requireNonNull(model, "model");
-            Objects.requireNonNull(modelRevision, "modelRevision");
             Objects.requireNonNull(aggregation, "aggregation");
             skillDetails = List.copyOf(skillDetails);
         }

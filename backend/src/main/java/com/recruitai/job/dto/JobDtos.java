@@ -82,7 +82,7 @@ public final class JobDtos {
     public record JobCard(UUID id, String title, CompanyCard company, String city, String country,
             WorkMode workMode, ContractType contractType, BigDecimal minimumExperienceYears,
             JobStatus status, Instant applicationDeadline, Instant publishedAt,
-            Eligibility eligibility, Boolean favorite) {}
+            Eligibility eligibility) {}
 
     public record JobSkillView(UUID id, String name, boolean required, BigDecimal weight) {}
     public record JobLanguageView(UUID id, String name, LanguageLevel minimumLevel, boolean required) {}
@@ -93,17 +93,17 @@ public final class JobDtos {
     public record JobDetail(UUID id, String title, CompanyCard company, String city, String country,
             WorkMode workMode, ContractType contractType, BigDecimal minimumExperienceYears,
             JobStatus status, Instant applicationDeadline, Instant publishedAt,
-            Eligibility eligibility, Boolean favorite, String description,
+            Eligibility eligibility, String description,
             EducationLevel educationLevel, List<JobSkillView> skills,
             List<JobLanguageView> languages, CurrentApplication currentApplication) implements JobResponse {}
 
-    public record ReadinessView(Readiness embedding, Readiness matching,
+    public record ReadinessView(Readiness matching,
             String reasonCode, Instant updatedAt) {}
 
     public record ManagedJob(UUID id, String title, CompanyCard company, String city, String country,
             WorkMode workMode, ContractType contractType, BigDecimal minimumExperienceYears,
             JobStatus status, Instant applicationDeadline, Instant publishedAt,
-            Eligibility eligibility, Boolean favorite, String description,
+            Eligibility eligibility, String description,
             EducationLevel educationLevel, List<JobSkillView> skills,
             List<JobLanguageView> languages, CurrentApplication currentApplication,
             long version, Instant createdAt, Instant updatedAt, UUID createdByUserId,

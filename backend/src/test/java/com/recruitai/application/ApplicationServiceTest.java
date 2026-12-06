@@ -152,7 +152,7 @@ class ApplicationServiceTest {
         when(candidates.requireOwnedCandidate(userId, "CANDIDATE")).thenReturn(owner);
         when(applications.findCandidateIds(profileId, true, Set.of("__NO_STATUS_FILTER__"),
                 null, null, "submittedAt", "desc", pageable))
-                .thenReturn(new PageImpl<>(List.of(application.id()), pageable, 1));
+                .thenReturn(new PageImpl<>(List.of(application.id().toString()), pageable, 1));
         when(applications.findAllByIds(List.of(application.id()))).thenReturn(List.of(application));
         when(jobs.findByIds(Set.of(jobId))).thenReturn(Map.of(jobId, job));
 

@@ -29,12 +29,12 @@
 
 - Follow API_CONTRACT exactly for `/api/v1` paths, methods, DTO fields, enum values, nullability, errors, pagination, filters, sorting, and versions. Map API DTOs to existing view models where needed to preserve the frozen UI.
 - Use a shared typed HTTP client and TanStack Query for server state when integration is introduced. Keep network calls out of reusable presentational components; do not use the prototype's in-memory store as persistent business state.
-- Preserve loading, empty, success, validation, forbidden, missing-record, and retry states. Show analysis progress separately from embedding/matching readiness; show stale scores with their provenance/time rather than fabricating zero scores.
+- Preserve loading, empty, success, validation, forbidden, missing-record, and retry states. Show analysis progress separately from matching readiness; show stale scores with their provenance/time rather than fabricating zero scores.
 - Submit expected versions and handle 409 conflicts by refetching/reconciling. Invalidate affected query data after mutations. Do not blindly retry non-idempotent POST operations after uncertain failures.
 - Poll analysis only while pending/processing with bounded backoff; stop on terminal state or navigation. Do not trigger AI processing through list reads.
 - Keep access tokens in memory; refresh tokens remain Secure HttpOnly cookies. Follow the contract's CSRF/origin rules and serialize refresh requests. Clear authenticated query data on logout/account changes; never persist tokens or private recruiter data in localStorage/sessionStorage.
 - Route guards and returned capabilities support UX only; the backend must enforce authorization. Remove demo authentication/role switching from connected flows as part of the authorized integration task, without redesigning the workspace.
-- The browser talks only to the Spring Boot API, never directly to PostgreSQL, file storage, or AI providers. Do not expose secrets, vectors, private notes, or raw AI output in frontend bundles or candidate DTOs.
+- The browser talks only to the Spring Boot API, never directly to MySQL, file storage, or AI providers. Do not expose secrets, private notes, or raw AI output in frontend bundles or candidate DTOs.
 
 ## Backend structure and module dependencies
 
@@ -50,7 +50,7 @@
 - Controllers handle HTTP routing, request DTO validation, status codes, and response DTOs; they call their own module's services. Never return JPA entities or place business workflows in controllers.
 - Services own use cases, authorization, lifecycle transitions, cross-field validation, orchestration, and transaction boundaries. Repositories own scoped persistence/query operations; keep business policies out of repositories and SQL string concatenation out of queries.
 - Use service-level `@Transactional` for each atomic use case and read-only transactions for scoped reads. Keep related state/history/required in-app notifications in the same transaction. Disable Open Session in View and assemble DTOs within service read boundaries.
-- Never hold database transactions/locks across AI/network calls, document extraction, filesystem operations, or entire bulk recalculations. Filesystem changes need compensation/reconciliation; they do not participate in PostgreSQL transactions.
+- Never hold database transactions/locks across AI/network calls, document extraction, filesystem operations, or entire bulk recalculations. Filesystem changes need compensation/reconciliation; they do not participate in MySQL transactions.
 - Use optimistic versions for mutable aggregates. Follow the lock order when multiple records are required: company → job → candidate profile → CV → application → interview. Authentication flows lock session family before token. Recheck eligibility/revisions while holding the relevant locks.
 - Required notifications use synchronous BEFORE_COMMIT handlers in the parent transaction. Background work starts after commit from persisted pending state. A synchronous AFTER_COMMIT database write requires a separate bean with REQUIRES_NEW; an asynchronous worker starts its own transaction.
 - Bound retries and worker concurrency; use claim/lease checks and reconciliation so missed events, restarts, and late provider results cannot corrupt current data. Never overwrite candidate-reviewed profile data automatically on later analysis.
@@ -66,21 +66,19 @@
 - Treat CV text and AI output as untrusted. Validate structured output; never let AI set ownership, roles, statuses, or numeric match scores. Keep secrets, tokens, CV text, and raw provider output out of logs/errors. Use safe audit records for sensitive actions.
 - Externalize secrets, allowed origins, storage limits, and provider configuration. Production uses HTTPS; cookie-authenticated endpoints require the contract's CSRF protection. Preserve last-admin protections and immediate access revocation.
 
-## PostgreSQL and pgvector
+## MySQL
 
-- Use one PostgreSQL database with pgvector for all relational and vector data. Follow DATABASE.md for tables, types, FKs, unique/partial indexes, checks, retention, and query indexes. No second database or per-module database/schema isolation.
+- Use one MySQL 8.4 database for all relational data. Follow DATABASE.md for tables, types, FKs, generated-column unique indexes, checks, retention, and query indexes. No second database or per-module database/schema isolation.
 - Use one ordered Flyway migration history; Hibernate validates rather than mutates the schema. Do not edit already-applied migrations. Keep UUID IDs, UTC timestamps, string enums/checks, numeric scores, and aggregate versions consistent with the contract.
-- Preserve database guarantees for same-owner CV/analysis references, one primary CV, one running analysis, and duplicate active/accepted applications. Restrict cross-feature deletion; disable/archive records instead of cascading through hiring history.
-- Only canonical candidate profiles and jobs require embeddings. Store them in the same PostgreSQL database using dimension-unspecified `vector` columns and dimension/norm checks. Keep `AI_EMBEDDING_DIMENSIONS` configurable and validate provider output; never pad/truncate vectors.
-- Compare only compatible provider/model/revision/dimension identities with current input revisions. Model/dimension/template changes invalidate and regenerate embeddings; preserve old scores only as explicitly stale results. Do not relabel old vectors with new identities.
-- Use exact cosine comparisons across all eligible pairs in bounded background batches. No semantic top-K preselection or HNSW/IVFFlat index in the MVP. Persist deterministic component scores, weights, evidence, and provenance; AI wording cannot change numeric scores.
-- Serve rankings from stored results and recheck current eligibility/privacy before paging. Missing embeddings mean pending/unavailable, not a fabricated complete score. Add indexes based on documented access paths and measured query plans, not speculation.
+- Preserve database guarantees for same-owner CV/analysis references, one primary CV, one running analysis, and duplicate active/accepted applications. Use nullable generated columns plus unique indexes for state-dependent uniqueness. Restrict cross-feature deletion; disable/archive records instead of cascading through hiring history.
+- Do not add embeddings, vector columns, vector indexes, or a separate vector store. Persist deterministic structured component scores, weights, evidence, and provenance; AI wording cannot change numeric scores.
+- Serve rankings from stored results and recheck current eligibility/privacy before paging. Missing current scores mean pending/unavailable, not a fabricated complete score. Add indexes based on documented access paths and measured query plans, not speculation.
 
 ## Validation and handoff
 
 - Add/update focused tests for changed behavior and run relevant checks. Do not weaken tests to hide a regression or claim unimplemented behavior is verified.
 - For frontend changes, run relevant Vitest/Testing Library tests and `npm run build` from `frontend/`; check affected layouts, responsive states, and keyboard interactions against the frozen prototype when applicable.
 - For backend changes, run relevant unit/service/API/security tests and the backend build. Check module dependencies with ArchUnit when boundaries change. Use synthetic fixtures and stub AI providers in normal tests.
-- Test persistence/migrations/vector behavior against actual PostgreSQL + pgvector, preferably Testcontainers; do not substitute H2. Exercise affected constraints, authorization, transaction rollback, and concurrency cases.
+- Test persistence and migrations against actual MySQL 8.4, preferably Testcontainers; do not substitute H2. Exercise affected constraints, authorization, transaction rollback, and concurrency cases.
 - Documentation-only work requires document/link/consistency checks, not application builds unless code behavior was also changed. Do not present structural document checks as runtime database or API tests.
 - At completion, report every changed file, what changed, tests/checks run and outcomes, failures, and relevant checks not run with reasons. State remaining limitations candidly.

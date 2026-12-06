@@ -1,6 +1,7 @@
 package com.recruitai.access;
 
 import com.recruitai.access.service.CvAccessService;
+import com.recruitai.access.service.CvDeletionCoordinator;
 import com.recruitai.application.api.ApplicationCvAccess;
 import com.recruitai.common.audit.AuditRecorder;
 import com.recruitai.common.exception.ApiException;
@@ -26,12 +27,13 @@ class CvAccessServiceTest {
     @Mock CvDocumentOperations cvs;
     @Mock ApplicationCvAccess applications;
     @Mock AuditRecorder audits;
+    @Mock CvDeletionCoordinator deletionCoordinator;
     private CvAccessService service;
     private UUID userId;
     private UUID cvId;
 
     @BeforeEach
-    void setUp() { service = new CvAccessService(cvs, applications, audits); userId = UUID.randomUUID(); cvId = UUID.randomUUID(); }
+    void setUp() { service = new CvAccessService(cvs, applications, audits, deletionCoordinator); userId = UUID.randomUUID(); cvId = UUID.randomUUID(); }
 
     @Test
     void recruiterRequiresExactApplicationRelationshipBeforeDownload() {
@@ -64,8 +66,7 @@ class CvAccessServiceTest {
 
     @Test
     void retainedCvDeletionIsDelegatedAsGuardedMutation() {
-        when(applications.isCvRetained(cvId)).thenReturn(true);
-        when(cvs.markOwnedDeletion(cvId, userId, "CANDIDATE", 2, true))
+        when(deletionCoordinator.markAndDetach(cvId, userId, "CANDIDATE", 2))
                 .thenThrow(new ApiException(org.springframework.http.HttpStatus.CONFLICT,
                         "CV_RETAINED_BY_APPLICATION", "retained"));
 

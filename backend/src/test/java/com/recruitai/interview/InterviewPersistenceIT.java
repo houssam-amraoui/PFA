@@ -13,7 +13,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
@@ -22,10 +22,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
+@org.springframework.context.annotation.Import(com.recruitai.MySqlJdbcTestConfiguration.class)
 @Testcontainers
 class InterviewPersistenceIT {
-    @Container static final PostgreSQLContainer<?> DATABASE = new PostgreSQLContainer<>(
-            DockerImageName.parse("pgvector/pgvector:0.8.2-pg17").asCompatibleSubstituteFor("postgres"));
+    @Container static final MySQLContainer<?> DATABASE = new MySQLContainer<>(
+            DockerImageName.parse("mysql:8.4"));
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
@@ -83,9 +84,9 @@ class InterviewPersistenceIT {
                 Set.of("__NO_RESPONSE_FILTER__"), null, null,
                 "scheduledAt", "asc", PageRequest.of(0, 20));
 
-        assertThat(candidatePage.getContent()).containsExactly(accepted);
+        assertThat(candidatePage.getContent()).containsExactly(accepted.toString());
         assertThat(candidatePage.getTotalElements()).isEqualTo(1);
-        assertThat(companyPage.getContent()).containsExactly(accepted);
+        assertThat(companyPage.getContent()).containsExactly(accepted.toString());
         assertThat(companyPage.getTotalElements()).isEqualTo(1);
     }
 

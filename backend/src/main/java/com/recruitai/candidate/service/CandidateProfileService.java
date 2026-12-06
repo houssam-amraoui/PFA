@@ -136,6 +136,18 @@ public class CandidateProfileService implements CandidateProfileCvAccess, Candid
 
     @Override
     @Transactional
+    public void detachSourceAnalysis(UUID profileId, UUID analysisId, Instant changedAt) {
+        CandidateProfile profile = profiles.lockById(profileId).orElseThrow(() ->
+                new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Candidate profile was not found."));
+        if (profile.detachSourceAnalysis(analysisId, changedAt)) {
+            profiles.saveAndFlush(profile);
+            events.publishEvent(new CandidateProfileChanged(profile.id(), profile.userId(),
+                    profile.profileRevision(), changedAt));
+        }
+    }
+
+    @Override
+    @Transactional
     public CandidateProfileReference lockOwned(UUID userId, String authenticatedRole, long expectedVersion) {
         authorize(userId, authenticatedRole);
         CandidateProfile profile = profiles.lockByUserId(userId).orElseThrow(() ->
@@ -177,45 +189,6 @@ public class CandidateProfileService implements CandidateProfileCvAccess, Candid
         applyProfessional(profile, analysisId, professional, CandidateSkillSource.AI_REVIEWED, changedAt);
         events.publishEvent(new CandidateProfileChanged(profile.id(), userId, profile.profileRevision(), changedAt));
         return new AdoptionOutcome(analysisSnapshot(profile, user), profile.profileRevision());
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public EmbeddingSource requireEmbeddingSource(UUID profileId, UUID analysisId, long profileRevision) {
-        CandidateProfile profile = profiles.findById(profileId).orElseThrow(() ->
-                new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Candidate profile was not found."));
-        if (!Objects.equals(profile.sourceAnalysisId(), analysisId) || profile.profileRevision() != profileRevision)
-            throw new ApiException(HttpStatus.CONFLICT, "STALE_EMBEDDING_SOURCE", "The candidate profile changed.");
-        return new EmbeddingSource(profile.id(), analysisId, profile.profileRevision(), professional(profile));
-    }
-
-    @Override
-    @Transactional
-    public EmbeddingSource lockEmbeddingSource(UUID profileId, UUID analysisId, long profileRevision) {
-        CandidateProfile profile = profiles.lockById(profileId).orElseThrow(() ->
-                new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Candidate profile was not found."));
-        if (!Objects.equals(profile.sourceAnalysisId(), analysisId) || profile.profileRevision() != profileRevision)
-            throw new ApiException(HttpStatus.CONFLICT, "STALE_EMBEDDING_SOURCE", "The candidate profile changed.");
-        return new EmbeddingSource(profile.id(), analysisId, profile.profileRevision(), professional(profile));
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Optional<EmbeddingSource> findEmbeddingSource(UUID profileId) {
-        return profiles.findById(profileId)
-                .filter(profile -> profile.sourceAnalysisId() != null)
-                .map(profile -> new EmbeddingSource(profile.id(), profile.sourceAnalysisId(),
-                        profile.profileRevision(), professional(profile)));
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public EmbeddingSourcePage findEmbeddingSources(int page, int size) {
-        var profilesPage = profiles.findBySourceAnalysisIdIsNotNullOrderByIdAsc(
-                org.springframework.data.domain.PageRequest.of(page, size));
-        return new EmbeddingSourcePage(profilesPage.getContent().stream()
-                .map(profile -> new EmbeddingSource(profile.id(), profile.sourceAnalysisId(),
-                        profile.profileRevision(), professional(profile))).toList(), profilesPage.hasNext());
     }
 
     @Override
@@ -321,7 +294,7 @@ public class CandidateProfileService implements CandidateProfileCvAccess, Candid
                 certificationViews, languageViews, titles, locations, profile.preferredWorkModes(),
                 profile.preferredContractTypes(), profile.profileVisibility(), profile.version(), null,
                 profile.sourceAnalysisId(), new CandidateAnalysisProfileAccess.ReadinessView(
-                        Readiness.PENDING, Readiness.NOT_READY, "EMBEDDING_PENDING", profile.updatedAt()), profile.updatedAt());
+                        Readiness.PENDING, "RECALCULATING", profile.updatedAt()), profile.updatedAt());
     }
 
     private void applyProfessional(CandidateProfile profile, UUID analysisId, ProfessionalData professional,

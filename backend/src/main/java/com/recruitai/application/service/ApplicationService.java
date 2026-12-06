@@ -107,10 +107,10 @@ public class ApplicationService implements ApplicationDashboardAccess, Applicati
         Set<String> statuses = query.statuses().stream().map(Enum::name).collect(Collectors.toSet());
         boolean statusesEmpty = statuses.isEmpty();
         if (statusesEmpty) statuses = Set.of("__NO_STATUS_FILTER__");
-        Page<UUID> page = applications.findCandidateIds(candidate.profileId(), statusesEmpty, statuses,
+        Page<String> page = applications.findCandidateIds(candidate.profileId(), statusesEmpty, statuses,
                 query.jobId(), query.q(), query.sortField(), query.sortDirection(),
                 PageRequest.of(query.page(), query.size()));
-        List<JobApplication> ordered = ordered(page.getContent());
+        List<JobApplication> ordered = ordered(page.getContent().stream().map(UUID::fromString).toList());
         Map<UUID, ApplicationJob> jobMap = jobs.findByIds(ordered.stream()
                 .map(JobApplication::jobId).collect(Collectors.toSet()));
         List<ApplicationCard> items = ordered.stream().map(application ->
@@ -262,10 +262,10 @@ public class ApplicationService implements ApplicationDashboardAccess, Applicati
         Set<String> statuses = query.statuses().stream().map(Enum::name).collect(Collectors.toSet());
         boolean statusesEmpty = statuses.isEmpty();
         if (statusesEmpty) statuses = Set.of("__NO_STATUS_FILTER__");
-        Page<UUID> page = applications.findCompanyIds(companyId, statusesEmpty, statuses,
+        Page<String> page = applications.findCompanyIds(companyId, statusesEmpty, statuses,
                 query.jobId(), query.q(), query.sortField(), query.sortDirection(),
                 PageRequest.of(query.page(), query.size()));
-        List<JobApplication> ordered = ordered(page.getContent());
+        List<JobApplication> ordered = ordered(page.getContent().stream().map(UUID::fromString).toList());
         Map<UUID, ApplicationJob> jobMap = jobs.findByIds(ordered.stream()
                 .map(JobApplication::jobId).collect(Collectors.toSet()));
         List<RecruiterApplicationCard> items = ordered.stream().map(application -> {

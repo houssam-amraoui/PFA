@@ -37,16 +37,15 @@ public interface CvAnalysisRepository extends JpaRepository<CvAnalysis, UUID> {
     @Query(value = """
             SELECT count(*)
               FROM cv_documents document
-              JOIN LATERAL (
+             WHERE document.candidate_profile_id = :profileId
+               AND document.deletion_pending_at IS NULL
+               AND (
                     SELECT analysis.status
                       FROM cv_analyses analysis
                      WHERE analysis.cv_document_id = document.id
                      ORDER BY analysis.attempt_number DESC
                      LIMIT 1
-              ) latest ON true
-             WHERE document.candidate_profile_id = :profileId
-               AND document.deletion_pending_at IS NULL
-               AND latest.status = :status
+               ) = :status
             """, nativeQuery = true)
     long countLatestStatus(@Param("profileId") UUID profileId, @Param("status") String status);
 }

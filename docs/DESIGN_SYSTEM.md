@@ -162,7 +162,7 @@ Use a 4px base unit: `0, 4, 8, 12, 16, 24, 32, 40, 48, 64, 80`.
 
 ## 8. Navigation
 
-- Use a consistent app shell with product identity, role-appropriate primary navigation, notifications, and account access.
+- Use a consistent app shell with product identity, role-appropriate primary navigation, and account access.
 - Active items use color plus a persistent marker or filled background and `aria-current="page"`.
 - Desktop supports a sidebar for authenticated, multi-section workspaces. Mobile uses a compact header and an accessible navigation drawer; do not simply shrink the sidebar.
 - Keep global navigation stable between roles while showing only authorized destinations. Frontend visibility is not authorization enforcement.
@@ -198,7 +198,7 @@ All feedback uses an icon, concise title when needed, descriptive text, and an a
 
 ### Domain statuses
 
-Use consistent badges for job, company verification, CV analysis, application, interview response, and notification states. Labels must match backend terminology while the surrounding copy may use friendlier explanations. Reserve danger styling for failure, rejection, disabling, or destructive risk—not ordinary inactive states such as `DRAFT`, `CLOSED`, or `WITHDRAWN`.
+Use consistent badges for job, company verification, CV analysis, application, and interview response states. Labels must match backend terminology while the surrounding copy may use friendlier explanations. Reserve danger styling for failure, rejection, disabling, or destructive risk—not ordinary inactive states such as `DRAFT`, `CLOSED`, or `WITHDRAWN`.
 
 ## 10. Responsive Behavior
 

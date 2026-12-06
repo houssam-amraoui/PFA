@@ -35,9 +35,9 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
              WHERE j.status = 'PUBLISHED'
                AND c.verification_status = 'VERIFIED'
                AND j.application_deadline > :now
-               AND (:q IS NULL OR lower(j.title) LIKE :q ESCAPE '\\'
-                    OR lower(coalesce(j.description, '')) LIKE :q ESCAPE '\\'
-                    OR lower(c.name) LIKE :q ESCAPE '\\')
+               AND (:q IS NULL OR lower(j.title) LIKE :q ESCAPE '!'
+                    OR lower(coalesce(j.description, '')) LIKE :q ESCAPE '!'
+                    OR lower(c.name) LIKE :q ESCAPE '!')
                AND (:workModesEmpty OR j.work_mode IN (:workModes))
                AND (:contractTypesEmpty OR j.contract_type IN (:contractTypes))
                AND (:city IS NULL OR lower(j.city) = :city)
@@ -50,12 +50,12 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
                     SELECT 1 FROM job_skills js JOIN skills s ON s.id = js.skill_id
                      WHERE js.job_id = j.id AND s.normalized_name IN (:skills)))
              ORDER BY
-               CASE WHEN :sortField = 'publishedAt' AND :sortDirection = 'asc' THEN j.published_at END ASC NULLS LAST,
-               CASE WHEN :sortField = 'publishedAt' AND :sortDirection = 'desc' THEN j.published_at END DESC NULLS LAST,
-               CASE WHEN :sortField = 'title' AND :sortDirection = 'asc' THEN lower(j.title) END ASC NULLS LAST,
-               CASE WHEN :sortField = 'title' AND :sortDirection = 'desc' THEN lower(j.title) END DESC NULLS LAST,
-               CASE WHEN :sortField = 'applicationDeadline' AND :sortDirection = 'asc' THEN j.application_deadline END ASC NULLS LAST,
-               CASE WHEN :sortField = 'applicationDeadline' AND :sortDirection = 'desc' THEN j.application_deadline END DESC NULLS LAST,
+               CASE WHEN :sortField = 'publishedAt' AND :sortDirection = 'asc' THEN j.published_at END ASC,
+               CASE WHEN :sortField = 'publishedAt' AND :sortDirection = 'desc' THEN j.published_at END DESC,
+               CASE WHEN :sortField = 'title' AND :sortDirection = 'asc' THEN lower(j.title) END ASC,
+               CASE WHEN :sortField = 'title' AND :sortDirection = 'desc' THEN lower(j.title) END DESC,
+               CASE WHEN :sortField = 'applicationDeadline' AND :sortDirection = 'asc' THEN j.application_deadline END ASC,
+               CASE WHEN :sortField = 'applicationDeadline' AND :sortDirection = 'desc' THEN j.application_deadline END DESC,
                j.id ASC
             """,
             countQuery = """
@@ -65,9 +65,9 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
              WHERE j.status = 'PUBLISHED'
                AND c.verification_status = 'VERIFIED'
                AND j.application_deadline > :now
-               AND (:q IS NULL OR lower(j.title) LIKE :q ESCAPE '\\'
-                    OR lower(coalesce(j.description, '')) LIKE :q ESCAPE '\\'
-                    OR lower(c.name) LIKE :q ESCAPE '\\')
+               AND (:q IS NULL OR lower(j.title) LIKE :q ESCAPE '!'
+                    OR lower(coalesce(j.description, '')) LIKE :q ESCAPE '!'
+                    OR lower(c.name) LIKE :q ESCAPE '!')
                AND (:workModesEmpty OR j.work_mode IN (:workModes))
                AND (:contractTypesEmpty OR j.contract_type IN (:contractTypes))
                AND (:city IS NULL OR lower(j.city) = :city)
@@ -80,7 +80,7 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
                     SELECT 1 FROM job_skills js JOIN skills s ON s.id = js.skill_id
                      WHERE js.job_id = j.id AND s.normalized_name IN (:skills)))
             """, nativeQuery = true)
-    Page<UUID> findPublicIds(@Param("now") Instant now, @Param("q") String q,
+    Page<String> findPublicIds(@Param("now") Instant now, @Param("q") String q,
             @Param("workModesEmpty") boolean workModesEmpty,
             @Param("workModes") Set<String> workModes,
             @Param("contractTypesEmpty") boolean contractTypesEmpty,
@@ -99,32 +99,32 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
             SELECT j.id
               FROM jobs j
              WHERE j.company_id = :companyId
-               AND (:q IS NULL OR lower(j.title) LIKE :q ESCAPE '\\'
-                    OR lower(coalesce(j.description, '')) LIKE :q ESCAPE '\\')
+               AND (:q IS NULL OR lower(j.title) LIKE :q ESCAPE '!'
+                    OR lower(coalesce(j.description, '')) LIKE :q ESCAPE '!')
                AND (:statusesEmpty OR j.status IN (:statuses))
                AND (:workModesEmpty OR j.work_mode IN (:workModes))
                AND (:contractTypesEmpty OR j.contract_type IN (:contractTypes))
              ORDER BY
-               CASE WHEN :sortField = 'createdAt' AND :sortDirection = 'asc' THEN j.created_at END ASC NULLS LAST,
-               CASE WHEN :sortField = 'createdAt' AND :sortDirection = 'desc' THEN j.created_at END DESC NULLS LAST,
-               CASE WHEN :sortField = 'title' AND :sortDirection = 'asc' THEN lower(j.title) END ASC NULLS LAST,
-               CASE WHEN :sortField = 'title' AND :sortDirection = 'desc' THEN lower(j.title) END DESC NULLS LAST,
-               CASE WHEN :sortField = 'applicationDeadline' AND :sortDirection = 'asc' THEN j.application_deadline END ASC NULLS LAST,
-               CASE WHEN :sortField = 'applicationDeadline' AND :sortDirection = 'desc' THEN j.application_deadline END DESC NULLS LAST,
-               CASE WHEN :sortField = 'status' AND :sortDirection = 'asc' THEN j.status END ASC NULLS LAST,
-               CASE WHEN :sortField = 'status' AND :sortDirection = 'desc' THEN j.status END DESC NULLS LAST,
+               CASE WHEN :sortField = 'createdAt' AND :sortDirection = 'asc' THEN j.created_at END ASC,
+               CASE WHEN :sortField = 'createdAt' AND :sortDirection = 'desc' THEN j.created_at END DESC,
+               CASE WHEN :sortField = 'title' AND :sortDirection = 'asc' THEN lower(j.title) END ASC,
+               CASE WHEN :sortField = 'title' AND :sortDirection = 'desc' THEN lower(j.title) END DESC,
+               CASE WHEN :sortField = 'applicationDeadline' AND :sortDirection = 'asc' THEN j.application_deadline END ASC,
+               CASE WHEN :sortField = 'applicationDeadline' AND :sortDirection = 'desc' THEN j.application_deadline END DESC,
+               CASE WHEN :sortField = 'status' AND :sortDirection = 'asc' THEN j.status END ASC,
+               CASE WHEN :sortField = 'status' AND :sortDirection = 'desc' THEN j.status END DESC,
                j.id ASC
             """,
             countQuery = """
             SELECT count(*) FROM jobs j
              WHERE j.company_id = :companyId
-               AND (:q IS NULL OR lower(j.title) LIKE :q ESCAPE '\\'
-                    OR lower(coalesce(j.description, '')) LIKE :q ESCAPE '\\')
+               AND (:q IS NULL OR lower(j.title) LIKE :q ESCAPE '!'
+                    OR lower(coalesce(j.description, '')) LIKE :q ESCAPE '!')
                AND (:statusesEmpty OR j.status IN (:statuses))
                AND (:workModesEmpty OR j.work_mode IN (:workModes))
                AND (:contractTypesEmpty OR j.contract_type IN (:contractTypes))
             """, nativeQuery = true)
-    Page<UUID> findCompanyIds(@Param("companyId") UUID companyId, @Param("q") String q,
+    Page<String> findCompanyIds(@Param("companyId") UUID companyId, @Param("q") String q,
             @Param("statusesEmpty") boolean statusesEmpty, @Param("statuses") Set<String> statuses,
             @Param("workModesEmpty") boolean workModesEmpty, @Param("workModes") Set<String> workModes,
             @Param("contractTypesEmpty") boolean contractTypesEmpty,
@@ -136,8 +136,8 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
             SELECT j.id
               FROM jobs j
               JOIN companies c ON c.id = j.company_id
-             WHERE (:q IS NULL OR lower(j.title) LIKE :q ESCAPE '\\'
-                    OR lower(c.name) LIKE :q ESCAPE '\\')
+             WHERE (:q IS NULL OR lower(j.title) LIKE :q ESCAPE '!'
+                    OR lower(c.name) LIKE :q ESCAPE '!')
                AND (:statusesEmpty OR j.status IN (:statuses))
                AND (:companyId IS NULL OR j.company_id = :companyId)
                AND (:verificationStatusesEmpty OR c.verification_status IN (:verificationStatuses))
@@ -154,13 +154,13 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
             SELECT count(*)
               FROM jobs j
               JOIN companies c ON c.id = j.company_id
-             WHERE (:q IS NULL OR lower(j.title) LIKE :q ESCAPE '\\'
-                    OR lower(c.name) LIKE :q ESCAPE '\\')
+             WHERE (:q IS NULL OR lower(j.title) LIKE :q ESCAPE '!'
+                    OR lower(c.name) LIKE :q ESCAPE '!')
                AND (:statusesEmpty OR j.status IN (:statuses))
                AND (:companyId IS NULL OR j.company_id = :companyId)
                AND (:verificationStatusesEmpty OR c.verification_status IN (:verificationStatuses))
             """, nativeQuery = true)
-    Page<UUID> findAdminIds(@Param("q") String q,
+    Page<String> findAdminIds(@Param("q") String q,
             @Param("statusesEmpty") boolean statusesEmpty, @Param("statuses") Set<String> statuses,
             @Param("companyId") UUID companyId,
             @Param("verificationStatusesEmpty") boolean verificationStatusesEmpty,
@@ -180,3 +180,6 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
             "where j.companyId in :companyIds group by j.companyId")
     java.util.List<CompanyCount> countByCompanyIds(@Param("companyIds") Collection<UUID> companyIds);
 }
+
+
+

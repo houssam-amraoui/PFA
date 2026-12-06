@@ -8,6 +8,7 @@ public interface CandidateProfileCvAccess {
     CandidateProfileReference lockOwned(UUID userId, String authenticatedRole, long expectedVersion);
     CandidateProfileReference lockOwned(UUID userId, String authenticatedRole);
     void primaryCvChanged(UUID profileId, Instant changedAt);
+    void detachSourceAnalysis(UUID profileId, UUID analysisId, Instant changedAt);
 
     record CandidateProfileReference(UUID id, UUID userId, long version, UUID sourceAnalysisId) {
         public CandidateProfileReference(UUID id, UUID userId, long version) {

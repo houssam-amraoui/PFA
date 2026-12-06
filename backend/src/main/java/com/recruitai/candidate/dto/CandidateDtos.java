@@ -57,7 +57,7 @@ public final class CandidateDtos {
     public record CertificationView(UUID id, String name, String issuer, LocalDate issueDate,
             LocalDate expirationDate, String credentialUrl) {}
     public record LocationView(String city, String country) {}
-    public record ReadinessView(Readiness embedding, Readiness matching, String reasonCode, Instant updatedAt) {}
+    public record ReadinessView(Readiness matching, String reasonCode, Instant updatedAt) {}
 
     public record CandidateProfileView(
             UUID id, UUID userId, String email, String firstName, String lastName,

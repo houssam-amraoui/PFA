@@ -8,21 +8,12 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 @Component
 class CandidateAnalysisAdoptedListener {
-    private final CandidateEmbeddingStateService states;
-    private final CandidateEmbeddingDispatcher dispatcher;
-    CandidateAnalysisAdoptedListener(CandidateEmbeddingStateService states, CandidateEmbeddingDispatcher dispatcher) {
-        this.states = states; this.dispatcher = dispatcher;
-    }
-    @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
-    public void persistTarget(CandidateAnalysisAdopted event) {
-        states.prepare(event);
-    }
+    private final MatchRecalculationDispatcher dispatcher;
+    CandidateAnalysisAdoptedListener(MatchRecalculationDispatcher dispatcher) { this.dispatcher = dispatcher; }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void adopted(CandidateAnalysisAdopted event) {
-        states.pendingId(event).ifPresent(id -> {
-            try { dispatcher.dispatch(id); }
-            catch (TaskRejectedException ignored) { /* Persisted PENDING work remains recoverable. */ }
-        });
+        try { dispatcher.candidate(event.profileId()); }
+        catch (TaskRejectedException ignored) { }
     }
 }

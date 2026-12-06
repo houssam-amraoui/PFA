@@ -21,7 +21,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
@@ -30,13 +30,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
+@org.springframework.context.annotation.Import(com.recruitai.MySqlJdbcTestConfiguration.class)
 @Testcontainers
 class JobPersistenceIT {
     private static final String EMPTY = "__NO_FILTER_VALUE__";
     @Container
-    static final PostgreSQLContainer<?> DATABASE = new PostgreSQLContainer<>(
-            DockerImageName.parse("pgvector/pgvector:0.8.2-pg17")
-                    .asCompatibleSubstituteFor("postgres"));
+    static final MySQLContainer<?> DATABASE = new MySQLContainer<>(
+            DockerImageName.parse("mysql:8.4"));
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
@@ -58,7 +58,7 @@ class JobPersistenceIT {
 
         assertThatThrownBy(() -> jdbc.update("""
                 insert into jobs(id,company_id,created_by_user_id,title,status,application_deadline,published_at)
-                values (?,?,?,?,'PUBLISHED',now() + interval '1 day',now())
+                values (?,?,?,?,'PUBLISHED',now() + interval 1 day,now())
                 """, invalidJob, company, recruiter, "Missing fields"))
                 .hasRootCauseInstanceOf(SQLException.class);
 
@@ -93,13 +93,13 @@ class JobPersistenceIT {
                 true, Set.of(EMPTY), null, null, null, null, null,
                 true, Set.of(EMPTY), false, Set.of("java-query"), "publishedAt", "desc",
                 PageRequest.of(0, 20));
-        assertThat(publicPage.getContent()).containsExactly(visibleJob);
+        assertThat(publicPage.getContent()).containsExactly(visibleJob.toString());
         assertThat(publicPage.getTotalElements()).isEqualTo(1);
 
         var companyPage = jobs.findCompanyIds(verified, null, true, Set.of(EMPTY),
                 true, Set.of(EMPTY), true, Set.of(EMPTY), "createdAt", "desc",
                 PageRequest.of(0, 20));
-        assertThat(companyPage.getContent()).containsExactlyInAnyOrder(visibleJob, draft);
+        assertThat(companyPage.getContent()).containsExactlyInAnyOrder(visibleJob.toString(), draft.toString());
         assertThat(companyPage.getTotalElements()).isEqualTo(2);
     }
 
@@ -139,7 +139,7 @@ class JobPersistenceIT {
         jdbc.update("""
                 insert into jobs(id,company_id,created_by_user_id,title,description,city,country,
                                  work_mode,contract_type,status,application_deadline,published_at)
-                values (?,?,?,?,?,?,?,?,?,'PUBLISHED',now() + interval '10 days',now())
+                values (?,?,?,?,?,?,?,?,?,'PUBLISHED',now() + interval 10 day,now())
                 """, id, company, recruiter, title, "A complete opportunity", "Casablanca", "MA",
                 workMode, contractType);
         return id;

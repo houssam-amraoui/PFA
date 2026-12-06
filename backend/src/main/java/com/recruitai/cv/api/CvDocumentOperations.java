@@ -13,5 +13,6 @@ public interface CvDocumentOperations {
 
     record CvDownloadDescriptor(UUID id, String originalFilename, String mimeType,
                                 long sizeBytes, String storageKey) {}
-    record CvDeletion(UUID id, String deletionState, Instant pendingSince) {}
+    record CvDeletion(UUID id, String deletionState, Instant pendingSince,
+                      UUID candidateProfileId, UUID sourceAnalysisId) {}
 }

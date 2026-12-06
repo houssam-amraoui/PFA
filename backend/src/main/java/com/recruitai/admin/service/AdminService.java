@@ -50,8 +50,7 @@ public class AdminService {
                 new UserCounts(userCounts.total(), userCounts.enabled(), userCounts.disabled(), userCounts.byRole()),
                 new CompanyCounts(companyCounts.total(), companyCounts.byVerification()),
                 new JobCounts(jobCounts.total(), jobCounts.byStatus()),
-                new ApplicationCounts(applicationCounts.total(), applicationCounts.byStatus()),
-                0L);
+                new ApplicationCounts(applicationCounts.total(), applicationCounts.byStatus()));
     }
 
     public PageResponse<AdminUser> users(UUID actorId, String q, Set<UserRole> roles,
@@ -175,7 +174,7 @@ public class AdminService {
         return new AdminJob(job.id(), job.title(), new AdminJobCompany(job.company().id(),
                 job.company().name(), job.company().logoUrl()), job.city(), job.country(), job.workMode(),
                 job.contractType(), job.minimumExperienceYears(), job.status(), job.applicationDeadline(),
-                job.publishedAt(), new AdminJobEligibility(false, "CANDIDATE_REQUIRED"), null,
+                job.publishedAt(), new AdminJobEligibility(false, "CANDIDATE_REQUIRED"),
                 job.description(), job.educationLevel(), job.skills().stream().map(skill ->
                         new AdminJobSkill(skill.id(), skill.name(), skill.required(), skill.weight())).toList(),
                 job.languages().stream().map(language -> new AdminJobLanguage(language.id(),

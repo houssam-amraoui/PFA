@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import App from "../src/App";
-import { apiRequest, setAccessToken } from "../src/auth-api";
+import App from "../src/app/App";
+import { apiRequest, setAccessToken } from "../src/features/auth/auth-api";
 import { authConfig, sessionFor, tokenFor } from "./auth-fixtures";
 
 const json = (body: unknown, status = 200, headers?: HeadersInit) =>

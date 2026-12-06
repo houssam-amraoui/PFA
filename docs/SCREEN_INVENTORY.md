@@ -22,13 +22,12 @@ This inventory defines the MVP screen hierarchy from `docs/PRD.md`. It describes
 | L0 | Forgot password | Request a password-reset instruction for an account. | Sign in | Enter email; submit request | Sign in; Reset password through issued link |
 | L0 | Reset password | Set a new password using a valid reset token. | Forgot password | Enter and confirm password; save | Sign in |
 
-### Account and notifications module
+### Account module
 
 These authenticated screens are shared structurally across roles, while content and authorized navigation targets vary by role.
 
 | Hierarchy | Screen name | Purpose | Parent screen | Main actions | Navigation targets |
 |---|---|---|---|---|---|
-| L1 | Notifications | Review in-app events such as application changes, submissions, and interview invitations. | Role dashboard | Open notification; mark one or all as read | Related application; related interview; related job; role dashboard |
 | L2 | Account settings | Manage the signed-in user's account and security details. | Account menu | Change password; sign out | Role dashboard; Sign in after logout |
 
 ## Candidate
@@ -37,7 +36,7 @@ These authenticated screens are shared structurally across roles, while content 
 
 | Hierarchy | Screen name | Purpose | Parent screen | Main actions | Navigation targets |
 |---|---|---|---|---|---|
-| L1 | Candidate dashboard | Summarize profile readiness, CV analysis, recommendations, applications, interviews, and notifications. | Sign in | Continue profile; upload CV; explore recommendations; review application updates | Profile; CVs; Recommended jobs; Applications; Interviews; Notifications |
+| L1 | Candidate dashboard | Summarize profile readiness, CV analysis, recommendations, applications, and interviews. | Sign in | Continue profile; upload CV; explore recommendations; review application updates | Profile; CVs; Recommended jobs; Applications; Interviews |
 
 ### Candidate profile module
 
@@ -59,10 +58,9 @@ These authenticated screens are shared structurally across roles, while content 
 
 | Hierarchy | Screen name | Purpose | Parent screen | Main actions | Navigation targets |
 |---|---|---|---|---|---|
-| L1 | Job search | Browse active jobs with search, filtering, sorting, and pagination. | Candidate dashboard | Search; filter; sort; clear filters; open job; favorite/unfavorite | Job detail; Favorites; Candidate dashboard |
-| L1 | Recommended jobs | Show eligible jobs ranked by stored match score. | Candidate dashboard | Filter or sort results; open match; favorite/unfavorite | Job detail and match explanation; Favorites; Candidate dashboard |
-| L2 | Job detail and match explanation | Explain job requirements, component scores, matched skills, missing skills, and total score when a match exists. | Job search or Recommended jobs | Favorite/unfavorite; start application; return to results | Submit application; Company detail if exposed; Job search; Recommended jobs |
-| L1 | Favorites | List jobs saved by the candidate. | Candidate dashboard | Open job; remove favorite; start application | Job detail and match explanation; Submit application; Candidate dashboard |
+| L1 | Job search | Browse active jobs with search, filtering, sorting, and pagination. | Candidate dashboard | Search; filter; sort; clear filters; open job | Job detail; Candidate dashboard |
+| L1 | Recommended jobs | Show eligible jobs ranked by stored match score. | Candidate dashboard | Filter or sort results; open match | Job detail and match explanation; Candidate dashboard |
+| L2 | Job detail and match explanation | Explain job requirements, component scores, matched skills, missing skills, and total score when a match exists. | Job search or Recommended jobs | Start application; return to results | Submit application; Company detail if exposed; Job search; Recommended jobs |
 
 ### Applications module
 
@@ -77,7 +75,7 @@ These authenticated screens are shared structurally across roles, while content 
 | Hierarchy | Screen name | Purpose | Parent screen | Main actions | Navigation targets |
 |---|---|---|---|---|---|
 | L1 | Interview invitations | List scheduled interviews and candidate response states. | Candidate dashboard | Open invitation; filter by response or date | Candidate interview detail; Candidate dashboard |
-| L2 | Candidate interview detail | Show interview date/time, time zone, mode, location or link, instructions, and related application. | Interview invitations or notification | Accept; decline; open related application | Candidate application detail; Interview invitations |
+| L2 | Candidate interview detail | Show interview date/time, time zone, mode, location or link, instructions, and related application. | Interview invitations | Accept; decline; open related application | Candidate application detail; Interview invitations |
 
 ## Recruiter
 
@@ -87,7 +85,7 @@ Recruiter access is limited to the user's company and authorized resources. Comp
 
 | Hierarchy | Screen name | Purpose | Parent screen | Main actions | Navigation targets |
 |---|---|---|---|---|---|
-| L1 | Recruiter dashboard | Summarize company jobs, new applications, pipeline activity, interviews, and notifications. | Sign in | Create job; review applications; open jobs; review notifications | Jobs; Create job; Application pipeline; Interviews; Notifications; Company profile |
+| L1 | Recruiter dashboard | Summarize company jobs, new applications, pipeline activity, and interviews. | Sign in | Create job; review applications; open jobs | Jobs; Create job; Application pipeline; Interviews; Company profile |
 
 ### Company module
 
@@ -141,7 +139,7 @@ Company administrators inherit all recruiter screens and actions for their compa
 
 | Hierarchy | Screen name | Purpose | Parent screen | Main actions | Navigation targets |
 |---|---|---|---|---|---|
-| L1 | Admin dashboard | Show basic platform counts for users, companies, jobs, and applications. | Sign in | Open management areas; review notifications | User management; Company verification; Job moderation; Notifications |
+| L1 | Admin dashboard | Show basic platform counts for users, companies, jobs, and applications. | Sign in | Open management areas | User management; Company verification; Job moderation |
 
 ### User administration module
 
@@ -182,14 +180,14 @@ Candidate
 │   ├── Upload CV
 │   └── CV detail
 │       └── Analysis review
-├── Job search / Recommended jobs / Favorites
+├── Job search / Recommended jobs
 │   └── Job detail and match explanation
 │       └── Submit application
 ├── Applications
 │   └── Application detail
 ├── Interview invitations
 │   └── Interview detail
-└── Notifications / Account settings
+└── Account settings
 
 Recruiter and Company Administrator
 ├── Dashboard
@@ -209,7 +207,7 @@ Recruiter and Company Administrator
 │       └── Schedule interview
 ├── Interviews
 │   └── Interview detail
-└── Notifications / Account settings
+└── Account settings
 
 Platform Administrator
 ├── Dashboard
@@ -219,13 +217,12 @@ Platform Administrator
 │   └── Company detail
 ├── Job moderation
 │   └── Job detail
-└── Notifications / Account settings
+└── Account settings
 ```
 
 ## Scope notes
 
 - Company administrators reuse recruiter screens instead of receiving duplicate versions.
-- Notifications deep-link to the authorized related record; unavailable or unauthorized records must fail safely.
 - CV processing states belong to CV detail and analysis review, not separate blocking screens.
 - Match explanations belong to job/candidate match detail screens rather than a standalone destination.
 - Private recruiter notes exist only inside authorized recruiter application detail and are never navigable by candidates.

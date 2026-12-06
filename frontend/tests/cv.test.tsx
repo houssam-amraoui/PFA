@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import App from "../src/App";
-import type { CvView } from "../src/cv-api";
+import App from "../src/app/App";
+import type { CvView } from "../src/features/cv/cv-api";
 import { authConfig, sessionFor } from "./auth-fixtures";
 
 const profile = { id: "profile-1", version: 4, primaryCvId: "1" };

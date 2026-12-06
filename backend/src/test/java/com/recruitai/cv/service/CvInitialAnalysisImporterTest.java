@@ -35,7 +35,7 @@ class CvInitialAnalysisImporterTest {
     @Mock ApplicationEventPublisher events;
 
     @Test
-    void initializesOnlyThroughCandidateContractAndPublishesEmbeddingWork() {
+    void initializesOnlyThroughCandidateContractAndPublishesMatchingWork() {
         UUID profileId = UUID.randomUUID();
         CvDocument document = new CvDocument(profileId, "resume.pdf", "stored.pdf", "stored.pdf",
                 "application/pdf", 10, NOW.minusSeconds(60));

@@ -21,12 +21,12 @@ public interface JobDashboardAccess {
     record DashboardEligibility(boolean canApply, String reasonCode) {}
     record DashboardSkill(UUID id, String name, boolean required, BigDecimal weight) {}
     record DashboardLanguage(UUID id, String name, LanguageLevel minimumLevel, boolean required) {}
-    record DashboardReadiness(Readiness embedding, Readiness matching, String reasonCode, Instant updatedAt) {}
+    record DashboardReadiness(Readiness matching, String reasonCode, Instant updatedAt) {}
     record DashboardCurrentApplication(UUID id, String status) {}
     record RecentJob(UUID id, String title, DashboardCompany company, String city, String country,
                       WorkMode workMode, ContractType contractType, BigDecimal minimumExperienceYears,
                       JobStatus status, Instant applicationDeadline, Instant publishedAt,
-                      DashboardEligibility eligibility, Boolean favorite, String description,
+                      DashboardEligibility eligibility, String description,
                       EducationLevel educationLevel, List<DashboardSkill> skills, List<DashboardLanguage> languages,
                       DashboardCurrentApplication currentApplication, long version, Instant createdAt, Instant updatedAt,
                       UUID createdByUserId, DashboardReadiness readiness, int applicationCount,

@@ -25,8 +25,8 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 ### Backend implementation
 
 - [ ] `CORE-BE-01` Scaffold one Spring Boot application with feature-oriented packages and required base dependencies.
-- [ ] `CORE-BE-02` Configure PostgreSQL, pgvector, JPA, and Flyway for local development.
-- [ ] `CORE-BE-03` Add the initial migration enabling pgvector and common database conventions.
+- [ ] `CORE-BE-02` Configure MySQL 8.4, JPA, and Flyway for local development.
+- [ ] `CORE-BE-03` Add the initial migration and common database conventions.
 - [ ] `CORE-BE-04` Implement UTC auditing fields and JPA auditing configuration.
 - [ ] `CORE-BE-05` Implement consistent API error DTOs and global exception handling.
 - [ ] `CORE-BE-06` Configure Jakarta Bean Validation and map validation failures to safe API errors.
@@ -47,7 +47,7 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 - [ ] `CORE-TEST-01` Verify frontend lint, type-check, unit-test, and production-build commands.
 - [ ] `CORE-TEST-02` Add accessibility tests for shared frontend primitives and app shells.
 - [ ] `CORE-TEST-03` Add backend context-start and global error-contract tests.
-- [ ] `CORE-TEST-04` Add a Testcontainers PostgreSQL + pgvector smoke test for migrations.
+- [ ] `CORE-TEST-04` Add a Testcontainers MySQL 8.4 smoke test for migrations.
 - [ ] `CORE-TEST-05` Verify OpenAPI is available in development and disabled or protected as configured elsewhere.
 
 ## 2. Authentication and accounts (`AUTH`)
@@ -187,7 +187,7 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 - [x] `JOB-BE-08` Implement public job detail while excluding private company data.
 - [x] `JOB-BE-09` Implement company-scoped job listing across all statuses.
 - [x] `JOB-BE-10` Enforce company ownership for every recruiter job mutation.
-- [x] `JOB-BE-11` Publish in-process job-changed events for embedding and match updates.
+- [x] `JOB-BE-11` Publish in-process job-changed events for match updates.
 
 ### API integration
 
@@ -244,7 +244,7 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 - [ ] `CV-TEST-04` Add API authorization tests for owner, related recruiter, unrelated recruiter, and admin download.
 - [ ] `CV-TEST-05` Add frontend tests for upload validation, progress, failure, and retry states.
 
-## 7. AI analysis and embeddings (`AI`)
+## 7. AI analysis (`AI`)
 
 ### Frontend prototype
 
@@ -266,10 +266,6 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 - [x] `AI-BE-10` Prevent duplicate concurrent analysis for the same CV.
 - [x] `AI-BE-11` Implement analysis-status/detail retrieval and authorized manual reanalysis.
 - [x] `AI-BE-12` Implement candidate correction of extracted data without trusting raw AI output.
-- [x] `AI-BE-13` Create candidate and job embedding entities using configurable vector dimensions.
-- [x] `AI-BE-14` Implement embedding generation and persistence for completed candidate analysis.
-- [x] `AI-BE-15` Implement embedding generation and persistence when a job is published or updated.
-- [x] `AI-BE-16` Detect embedding-model changes and mark incompatible embeddings for recreation.
 - [x] `AI-BE-17` Add stale-processing reconciliation for interrupted analysis jobs.
 
 ### API integration
@@ -284,7 +280,6 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 - [ ] `AI-TEST-01` Add text-extraction tests using minimal valid PDF and DOCX fixtures.
 - [ ] `AI-TEST-02` Add service tests for valid, malformed, partial, and provider-error AI responses.
 - [ ] `AI-TEST-03` Add tests for analysis status transitions, idempotency, and duplicate prevention.
-- [ ] `AI-TEST-04` Add repository tests for pgvector candidate and job embeddings.
 - [ ] `AI-TEST-05` Verify logs and API errors do not expose raw CV text, secrets, or provider internals.
 - [ ] `AI-TEST-06` Add frontend tests for processing, completed, failed, correction, and retry states.
 
@@ -306,7 +301,6 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 - [x] `MATCH-BE-04` Implement education component scoring and documented missing-data handling.
 - [x] `MATCH-BE-05` Implement location/work-mode scoring including accepted remote work.
 - [x] `MATCH-BE-06` Implement required-language component scoring.
-- [x] `MATCH-BE-07` Implement pgvector semantic similarity lookup and normalized score conversion.
 - [x] `MATCH-BE-08` Implement configurable weight aggregation bounded from 0 to 100.
 - [x] `MATCH-BE-09` Implement explanations derived only from stored component results.
 - [x] `MATCH-BE-10` Implement transactional match upsert for one candidate/job pair.
@@ -328,36 +322,11 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 
 - [ ] `MATCH-TEST-01` Add unit tests for every component score boundary and missing-data rule.
 - [ ] `MATCH-TEST-02` Add unit tests for configurable weighting, normalization, and 0–100 bounds.
-- [ ] `MATCH-TEST-03` Add integration tests for pgvector distance ordering and score conversion.
 - [ ] `MATCH-TEST-04` Add service tests proving explanation data matches stored numeric components.
 - [ ] `MATCH-TEST-05` Add API tests for candidate and recruiter ranking order, filters, and authorization.
 - [ ] `MATCH-TEST-06` Add frontend tests for score display, matched/missing skills, and no-match states.
 
-## 9. Favorites (`FAV`)
-
-### Frontend prototype
-
-- [ ] `FAV-FE-01` Prototype the candidate favorites list with empty and pagination states.
-- [ ] `FAV-FE-02` Add mocked favorite toggles to job lists and job detail.
-
-### Backend implementation
-
-- [ ] `FAV-BE-01` Create favorite-job persistence with candidate/job uniqueness and migration.
-- [ ] `FAV-BE-02` Implement idempotent add-favorite and remove-favorite operations.
-- [ ] `FAV-BE-03` Implement the candidate-owned paginated favorites endpoint.
-
-### API integration
-
-- [ ] `FAV-INT-01` Connect favorite toggles with optimistic state and rollback on failure.
-- [ ] `FAV-INT-02` Connect the favorites list and keep job-list favorite state synchronized.
-
-### Testing
-
-- [ ] `FAV-TEST-01` Add repository and service tests for duplicate and idempotent favorite operations.
-- [ ] `FAV-TEST-02` Add API tests for ownership and inaccessible jobs.
-- [ ] `FAV-TEST-03` Add frontend tests for optimistic toggle success and rollback.
-
-## 10. Applications and recruiter notes (`APP`)
+## 9. Applications and recruiter notes (`APP`)
 
 ### Frontend prototype
 
@@ -399,7 +368,7 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 - [ ] `APP-TEST-04` Add tests proving recruiter notes never appear in candidate responses.
 - [ ] `APP-TEST-05` Add frontend tests for submission, status updates, withdrawal, and private-note behavior.
 
-## 11. Interviews (`INTV`)
+## 10. Interviews (`INTV`)
 
 ### Frontend prototype
 
@@ -432,41 +401,12 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 - [ ] `INTV-TEST-02` Add API authorization tests for related and unrelated candidates/recruiters.
 - [ ] `INTV-TEST-03` Add frontend tests for scheduling validation and candidate response states.
 
-## 12. Notifications (`NOTIF`)
-
-### Frontend prototype
-
-- [ ] `NOTIF-FE-01` Prototype the shared notifications list with read/unread, empty, and pagination states.
-- [ ] `NOTIF-FE-02` Prototype a notification indicator and authorized deep-link behavior in each app shell.
-
-### Backend implementation
-
-- [ ] `NOTIF-BE-01` Create notification entities, type enum, repository, indexes, and migration.
-- [ ] `NOTIF-BE-02` Create candidate notifications for application status changes.
-- [ ] `NOTIF-BE-03` Create candidate notifications for scheduled interviews.
-- [ ] `NOTIF-BE-04` Create relevant recruiter notifications for new applications.
-- [ ] `NOTIF-BE-05` Implement recipient-owned paginated notification listing.
-- [ ] `NOTIF-BE-06` Implement recipient-owned mark-one-read and mark-all-read operations.
-- [ ] `NOTIF-BE-07` Map notification targets without leaking unauthorized entity information.
-
-### API integration
-
-- [ ] `NOTIF-INT-01` Connect notification list pagination and unread counts.
-- [ ] `NOTIF-INT-02` Connect mark-one-read and mark-all-read with rollback on failure.
-- [ ] `NOTIF-INT-03` Connect notification deep links with safe missing/forbidden target handling.
-
-### Testing
-
-- [ ] `NOTIF-TEST-01` Add event-handler tests for each required notification type.
-- [ ] `NOTIF-TEST-02` Add API tests for recipient isolation and read operations.
-- [ ] `NOTIF-TEST-03` Add frontend tests for unread state, mark-all, and deep-link behavior.
-
-## 13. Role dashboards (`DASH`)
+## 11. Role dashboards (`DASH`)
 
 ### Frontend prototype
 
 - [x] `DASH-FE-01` Prototype the candidate dashboard with profile, CV, recommendation, application, and interview summaries.
-- [x] `DASH-FE-02` Prototype the recruiter/company-admin dashboard with job, application, interview, and notification summaries.
+- [x] `DASH-FE-02` Prototype the recruiter/company-admin dashboard with job, application, and interview summaries.
 - [x] `DASH-FE-03` Prototype dashboard loading, partial-data, empty, and unavailable-AI states.
 
 ### Backend implementation
@@ -487,7 +427,7 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 - [ ] `DASH-TEST-02` Add repository/query tests for dashboard counts.
 - [ ] `DASH-TEST-03` Add frontend tests for role-specific dashboard content and partial failures.
 
-## 14. Platform administration (`ADMIN`)
+## 12. Platform administration (`ADMIN`)
 
 ### Frontend prototype
 
@@ -523,7 +463,7 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 - [ ] `ADMIN-TEST-04` Add API tests for job moderation behavior.
 - [ ] `ADMIN-TEST-05` Add frontend tests for admin filters, confirmations, and stale-record errors.
 
-## 15. Local delivery and end-to-end quality (`DELIV`)
+## 13. Local delivery and end-to-end quality (`DELIV`)
 
 ### Frontend prototype
 
@@ -533,26 +473,26 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 
 ### Backend implementation
 
-- [x] `DELIV-BE-01` Create Docker Compose services for pgvector PostgreSQL, the Spring Boot backend, and React frontend.
+- [x] `DELIV-BE-01` Configure XAMPP MySQL local development for the Spring Boot backend and React frontend.
 - [x] `DELIV-BE-02` Add database and backend health checks and dependency-aware startup configuration.
-- [x] `DELIV-BE-03` Add a configurable local CV-storage volume.
+- [x] `DELIV-BE-03` Add a configurable local CV-storage directory.
 - [x] `DELIV-BE-04` Create `.env.example` with all required non-secret configuration keys.
 - [x] `DELIV-BE-05` Add safe local seed data for all roles and representative match scenarios.
-- [x] `DELIV-BE-06` Document frontend, backend, database, AI-provider, and Docker Compose setup.
+- [x] `DELIV-BE-06` Document frontend, backend, XAMPP MySQL, and AI-provider setup.
 
 ### API integration
 
-- [x] `DELIV-INT-01` Verify frontend routing and API base URLs in local and container environments.
-- [x] `DELIV-INT-02` Verify CORS, authentication cookies/tokens, uploads, and downloads through Docker Compose.
+- [x] `DELIV-INT-01` Verify frontend routing and API base URLs in the local environment.
+- [x] `DELIV-INT-02` Verify CORS, authentication cookies/tokens, uploads, and downloads with the locally running applications.
 - [x] `DELIV-INT-03` Verify the application remains usable for non-AI operations when the configured AI provider is unavailable.
 
 ### Testing
 
 - [ ] `DELIV-TEST-01` Add an end-to-end candidate flow from registration through application submission.
 - [ ] `DELIV-TEST-02` Add an end-to-end recruiter flow from company/job setup through status update and interview scheduling.
-- [ ] `DELIV-TEST-03` Add an end-to-end candidate check for receiving status and interview notifications.
+- [ ] `DELIV-TEST-03` Add an end-to-end candidate check for viewing and responding to interview invitations.
 - [ ] `DELIV-TEST-04` Run all frontend and backend automated tests in a clean environment.
-- [ ] `DELIV-TEST-05` Verify migrations apply to an empty PostgreSQL + pgvector database.
+- [ ] `DELIV-TEST-05` Verify migrations apply to an empty MySQL 8.4 database.
 - [ ] `DELIV-TEST-06` Scan committed content for secrets and sensitive test data.
 - [ ] `DELIV-TEST-07` Verify the production frontend and backend builds succeed.
 - [ ] `DELIV-TEST-08` Perform the final MVP acceptance-criteria walkthrough and record any unmet criterion.
@@ -566,8 +506,8 @@ This backlog decomposes the MVP from `PRD.md` and `SCREEN_INVENTORY.md` into sma
 5. `CV`
 6. `AI`
 7. `MATCH`
-8. `FAV` and `APP`
-9. `INTV` and `NOTIF`
+8. `APP`
+9. `INTV`
 10. `DASH` and `ADMIN`
 11. `DELIV`
 

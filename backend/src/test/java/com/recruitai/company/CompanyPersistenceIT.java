@@ -10,7 +10,7 @@ import org.springframework.data.domain.PageRequest;
 import com.recruitai.company.repository.CompanyMembershipRepository;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
@@ -19,11 +19,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
+@org.springframework.context.annotation.Import(com.recruitai.MySqlJdbcTestConfiguration.class)
 @Testcontainers
 class CompanyPersistenceIT {
     @Container
-    static final PostgreSQLContainer<?> DATABASE = new PostgreSQLContainer<>(
-            DockerImageName.parse("pgvector/pgvector:0.8.2-pg17").asCompatibleSubstituteFor("postgres"));
+    static final MySQLContainer<?> DATABASE = new MySQLContainer<>(
+            DockerImageName.parse("mysql:8.4"));
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
@@ -64,7 +65,7 @@ class CompanyPersistenceIT {
     }
 
     @Test
-    void memberPaginationAndInvitationConstraintsWorkOnPostgres() {
+    void memberPaginationAndInvitationConstraintsWorkOnMySql() {
         UUID founder = user("listing-founder@example.com", "COMPANY_ADMIN");
         UUID recruiter = user("listing-recruiter@example.com", "RECRUITER");
         UUID company = UUID.randomUUID();
@@ -86,11 +87,11 @@ class CompanyPersistenceIT {
         java.util.Arrays.fill(tokenHash, (byte) 7);
         jdbc.update("""
                 insert into company_invitations(id,company_id,email,token_hash,invited_by,expires_at)
-                values (?,?,?,?,?,now() + interval '1 day')
+                values (?,?,?,?,?,now() + interval 1 day)
                 """, UUID.randomUUID(), company, "invite@example.com", tokenHash, founder);
         assertThatThrownBy(() -> jdbc.update("""
                 insert into company_invitations(id,company_id,email,token_hash,invited_by,expires_at)
-                values (?,?,?,?,?,now() + interval '1 day')
+                values (?,?,?,?,?,now() + interval 1 day)
                 """, UUID.randomUUID(), company, "invite@example.com", new byte[32], founder))
                 .hasRootCauseInstanceOf(SQLException.class);
     }

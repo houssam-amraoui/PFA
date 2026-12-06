@@ -18,7 +18,7 @@ public final class AdminDtos {
     private AdminDtos() {}
 
     public record AdminDashboard(Instant asOf, UserCounts users, CompanyCounts companies,
-            JobCounts jobs, ApplicationCounts applications, long unreadNotificationCount) {}
+            JobCounts jobs, ApplicationCounts applications) {}
     public record UserCounts(long total, long enabled, long disabled, Map<UserRole, Long> byRole) {}
     public record CompanyCounts(long total, Map<VerificationStatus, Long> byVerification) {}
     public record JobCounts(long total, Map<JobStatus, Long> byStatus) {}
@@ -44,7 +44,7 @@ public final class AdminDtos {
     public record AdminJob(UUID id, String title, AdminJobCompany company, String city,
             String country, String workMode, String contractType, BigDecimal minimumExperienceYears,
             JobStatus status, Instant applicationDeadline, Instant publishedAt,
-            AdminJobEligibility eligibility, Boolean favorite, String description,
+            AdminJobEligibility eligibility, String description,
             String educationLevel, List<AdminJobSkill> skills, List<AdminJobLanguage> languages,
             Object currentApplication, long version, Instant createdAt, Instant updatedAt,
             VerificationStatus companyVerification, AdminJobModeration moderation,

@@ -63,4 +63,51 @@ class CvAnalysisResultParserTest {
                 .hasMessage("The AI response did not contain valid CV data")
                 .satisfies(error -> assertThat(error.getMessage()).doesNotContain(value));
     }
+
+    @Test
+    void preservesUsableProviderFactsWithUnknownQualificationsAndMissingRequiredFacts() {
+        var result = parser.parseProvider("""
+                {
+                  "suggestedJobTitle":"Android and Web Developer",
+                  "experienceYears":3,"skills":["Java","Kotlin"],
+                  "education":[
+                    {"degree":"Certificate","institution":"Training provider","level":"CERTIFIED",
+                     "startDate":"2017-01","endDate":"2020-01"},
+                    {"degree":"Technical diploma","institution":"Technical institute","level":"TECHNICAL_DEGREE"},
+                    {"degree":"Secondary diploma","institution":null,"level":"SECONDARY"}],
+                  "experiences":[
+                    {"jobTitle":"Intern","companyName":"Institute","startDate":"2020-05",
+                     "endDate":"2020-06","current":false},
+                    {"jobTitle":"Freelancer","companyName":null,"startDate":"2018-01",
+                     "endDate":"2020-01","current":false}],
+                  "certifications":[{"name":"Certificate","issuer":"Training provider","issueDate":"2017-01-01"}],
+                  "languages":[{"name":"French","level":"ADVANCED"}]
+                }
+                """);
+
+        assertThat(result.suggestedJobTitle()).isEqualTo("Android and Web Developer");
+        assertThat(result.skills()).containsExactly("Java", "Kotlin");
+        assertThat(result.education()).hasSize(2).allSatisfy(item -> assertThat(item.level()).isNull());
+        assertThat(result.education().getFirst().institution()).isEqualTo("Training provider");
+        assertThat(result.experiences()).singleElement().satisfies(item -> {
+            assertThat(item.jobTitle()).isEqualTo("Intern");
+            assertThat(item.companyName()).isEqualTo("Institute");
+        });
+        assertThat(result.certifications()).hasSize(1);
+        assertThat(result.languages()).hasSize(1);
+        assertThat(parser.parse(parser.json(result))).isEqualTo(result);
+    }
+
+    @Test
+    void providerNormalizationStillRejectsMalformedUnsafeAndOutOfRangeData() {
+        for (String json : java.util.List.of(
+                "{\"education\":[]} trailing", "{\"education\":[],\"education\":[]}",
+                "{\"education\":{}}", "{\"education\":[null]}",
+                "{\"education\":[{\"degree\":\"Diploma\",\"institution\":\"Institute\",\"level\":123}]}",
+                "{\"unexpected\":true}", "{\"experienceYears\":81}",
+                "{\"languages\":[{\"name\":\"French\",\"level\":\"UNKNOWN\"}]}",
+                "{\"experiences\":[{\"jobTitle\":\"Dev\",\"companyName\":\"Co\",\"startDate\":\"2020-01\",\"current\":false}]}")) {
+            assertThatThrownBy(() -> parser.parseProvider(json)).isInstanceOf(InvalidAiOutputException.class);
+        }
+    }
 }

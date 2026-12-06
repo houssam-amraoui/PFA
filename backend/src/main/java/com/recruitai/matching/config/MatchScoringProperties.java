@@ -11,12 +11,11 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties("recruitai.matching.scoring")
 public class MatchScoringProperties {
     @NotBlank private String version = "v1";
-    @NotNull @DecimalMin(value = "0", inclusive = false) private BigDecimal skillWeight = new BigDecimal("0.45");
-    @NotNull @DecimalMin(value = "0", inclusive = false) private BigDecimal experienceWeight = new BigDecimal("0.20");
-    @NotNull @DecimalMin(value = "0", inclusive = false) private BigDecimal educationWeight = new BigDecimal("0.10");
-    @NotNull @DecimalMin(value = "0", inclusive = false) private BigDecimal locationWeight = new BigDecimal("0.10");
-    @NotNull @DecimalMin(value = "0", inclusive = false) private BigDecimal languageWeight = new BigDecimal("0.05");
-    @NotNull @DecimalMin(value = "0", inclusive = false) private BigDecimal semanticWeight = new BigDecimal("0.10");
+    @NotNull @DecimalMin(value = "0", inclusive = false) private BigDecimal skillWeight = new BigDecimal("0.50");
+    @NotNull @DecimalMin(value = "0", inclusive = false) private BigDecimal experienceWeight = new BigDecimal("0.22");
+    @NotNull @DecimalMin(value = "0", inclusive = false) private BigDecimal educationWeight = new BigDecimal("0.11");
+    @NotNull @DecimalMin(value = "0", inclusive = false) private BigDecimal locationWeight = new BigDecimal("0.11");
+    @NotNull @DecimalMin(value = "0", inclusive = false) private BigDecimal languageWeight = new BigDecimal("0.06");
 
     public String getVersion() { return version; }
     public void setVersion(String version) { this.version = version; }
@@ -30,6 +29,4 @@ public class MatchScoringProperties {
     public void setLocationWeight(BigDecimal value) { locationWeight = value; }
     public BigDecimal getLanguageWeight() { return languageWeight; }
     public void setLanguageWeight(BigDecimal value) { languageWeight = value; }
-    public BigDecimal getSemanticWeight() { return semanticWeight; }
-    public void setSemanticWeight(BigDecimal value) { semanticWeight = value; }
 }

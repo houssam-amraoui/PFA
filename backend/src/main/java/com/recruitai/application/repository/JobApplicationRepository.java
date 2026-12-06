@@ -40,15 +40,15 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
              WHERE a.candidate_profile_id = :profileId
                AND (:statusesEmpty OR a.current_status IN (:statuses))
                AND (:jobId IS NULL OR a.job_id = :jobId)
-               AND (:q IS NULL OR lower(j.title) LIKE :q ESCAPE '\\'
-                    OR lower(c.name) LIKE :q ESCAPE '\\')
+               AND (:q IS NULL OR lower(j.title) LIKE :q ESCAPE '!'
+                    OR lower(c.name) LIKE :q ESCAPE '!')
              ORDER BY
-               CASE WHEN :sortField = 'submittedAt' AND :sortDirection = 'asc' THEN a.submitted_at END ASC NULLS LAST,
-               CASE WHEN :sortField = 'submittedAt' AND :sortDirection = 'desc' THEN a.submitted_at END DESC NULLS LAST,
-               CASE WHEN :sortField = 'updatedAt' AND :sortDirection = 'asc' THEN a.updated_at END ASC NULLS LAST,
-               CASE WHEN :sortField = 'updatedAt' AND :sortDirection = 'desc' THEN a.updated_at END DESC NULLS LAST,
-               CASE WHEN :sortField = 'currentStatus' AND :sortDirection = 'asc' THEN a.current_status END ASC NULLS LAST,
-               CASE WHEN :sortField = 'currentStatus' AND :sortDirection = 'desc' THEN a.current_status END DESC NULLS LAST,
+               CASE WHEN :sortField = 'submittedAt' AND :sortDirection = 'asc' THEN a.submitted_at END ASC,
+               CASE WHEN :sortField = 'submittedAt' AND :sortDirection = 'desc' THEN a.submitted_at END DESC,
+               CASE WHEN :sortField = 'updatedAt' AND :sortDirection = 'asc' THEN a.updated_at END ASC,
+               CASE WHEN :sortField = 'updatedAt' AND :sortDirection = 'desc' THEN a.updated_at END DESC,
+               CASE WHEN :sortField = 'currentStatus' AND :sortDirection = 'asc' THEN a.current_status END ASC,
+               CASE WHEN :sortField = 'currentStatus' AND :sortDirection = 'desc' THEN a.current_status END DESC,
                a.id ASC
             """,
             countQuery = """
@@ -59,10 +59,10 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
              WHERE a.candidate_profile_id = :profileId
                AND (:statusesEmpty OR a.current_status IN (:statuses))
                AND (:jobId IS NULL OR a.job_id = :jobId)
-               AND (:q IS NULL OR lower(j.title) LIKE :q ESCAPE '\\'
-                    OR lower(c.name) LIKE :q ESCAPE '\\')
+               AND (:q IS NULL OR lower(j.title) LIKE :q ESCAPE '!'
+                    OR lower(c.name) LIKE :q ESCAPE '!')
             """, nativeQuery = true)
-    Page<UUID> findCandidateIds(@Param("profileId") UUID profileId,
+    Page<String> findCandidateIds(@Param("profileId") UUID profileId,
             @Param("statusesEmpty") boolean statusesEmpty, @Param("statuses") Set<String> statuses,
             @Param("jobId") UUID jobId, @Param("q") String q,
             @Param("sortField") String sortField, @Param("sortDirection") String sortDirection,
@@ -77,15 +77,15 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
              WHERE j.company_id = :companyId
                AND (:statusesEmpty OR a.current_status IN (:statuses))
                AND (:jobId IS NULL OR a.job_id = :jobId)
-               AND (:q IS NULL OR lower(j.title) LIKE :q ESCAPE '\\'
-                    OR lower(concat(u.first_name, ' ', u.last_name)) LIKE :q ESCAPE '\\')
+               AND (:q IS NULL OR lower(j.title) LIKE :q ESCAPE '!'
+                    OR lower(concat(u.first_name, ' ', u.last_name)) LIKE :q ESCAPE '!')
              ORDER BY
-               CASE WHEN :sortField = 'submittedAt' AND :sortDirection = 'asc' THEN a.submitted_at END ASC NULLS LAST,
-               CASE WHEN :sortField = 'submittedAt' AND :sortDirection = 'desc' THEN a.submitted_at END DESC NULLS LAST,
-               CASE WHEN :sortField = 'updatedAt' AND :sortDirection = 'asc' THEN a.updated_at END ASC NULLS LAST,
-               CASE WHEN :sortField = 'updatedAt' AND :sortDirection = 'desc' THEN a.updated_at END DESC NULLS LAST,
-               CASE WHEN :sortField = 'currentStatus' AND :sortDirection = 'asc' THEN a.current_status END ASC NULLS LAST,
-               CASE WHEN :sortField = 'currentStatus' AND :sortDirection = 'desc' THEN a.current_status END DESC NULLS LAST,
+               CASE WHEN :sortField = 'submittedAt' AND :sortDirection = 'asc' THEN a.submitted_at END ASC,
+               CASE WHEN :sortField = 'submittedAt' AND :sortDirection = 'desc' THEN a.submitted_at END DESC,
+               CASE WHEN :sortField = 'updatedAt' AND :sortDirection = 'asc' THEN a.updated_at END ASC,
+               CASE WHEN :sortField = 'updatedAt' AND :sortDirection = 'desc' THEN a.updated_at END DESC,
+               CASE WHEN :sortField = 'currentStatus' AND :sortDirection = 'asc' THEN a.current_status END ASC,
+               CASE WHEN :sortField = 'currentStatus' AND :sortDirection = 'desc' THEN a.current_status END DESC,
                a.id ASC
             """,
             countQuery = """
@@ -97,10 +97,10 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
              WHERE j.company_id = :companyId
                AND (:statusesEmpty OR a.current_status IN (:statuses))
                AND (:jobId IS NULL OR a.job_id = :jobId)
-               AND (:q IS NULL OR lower(j.title) LIKE :q ESCAPE '\\'
-                    OR lower(concat(u.first_name, ' ', u.last_name)) LIKE :q ESCAPE '\\')
+               AND (:q IS NULL OR lower(j.title) LIKE :q ESCAPE '!'
+                    OR lower(concat(u.first_name, ' ', u.last_name)) LIKE :q ESCAPE '!')
             """, nativeQuery = true)
-    Page<UUID> findCompanyIds(@Param("companyId") UUID companyId,
+    Page<String> findCompanyIds(@Param("companyId") UUID companyId,
             @Param("statusesEmpty") boolean statusesEmpty, @Param("statuses") Set<String> statuses,
             @Param("jobId") UUID jobId, @Param("q") String q,
             @Param("sortField") String sortField, @Param("sortDirection") String sortDirection,
@@ -122,3 +122,6 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
             nativeQuery = true)
     List<StatusCount> countByStatus();
 }
+
+
+

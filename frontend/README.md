@@ -2,20 +2,21 @@
 
 React 19 + TypeScript + Vite frontend for the RecruitAI REST API. The approved layouts and shared components remain the frozen visual baseline.
 
-## Run with Docker Compose
+## Source structure
 
-From the repository root:
-
-```powershell
-Copy-Item .env.example .env
-docker compose up --build --wait
+```text
+src/
+├── app/          # Application composition, providers, routing, and preview state
+├── components/   # Reusable presentational components
+├── features/     # Business features and their API contracts/screens
+├── shared/       # Cross-feature messages, prototype data, and shared domain types
+├── styles/       # Global design-system styles
+└── main.tsx      # Browser entry point
 ```
 
-Open <http://localhost:5173>. The nginx container serves the production build, falls back to `index.html` for deep routes, and proxies same-origin `/api/` requests to the backend. No frontend API URL override is required in this mode.
+Feature modules own their API client and screens. Cross-feature imports should use another feature's exported types or API module rather than reaching into implementation details. New reusable visual primitives belong in `components/`; application-wide composition belongs in `app/`.
 
-The root [README](../README.md) lists synthetic local accounts and the shared demo password.
-
-## Run natively
+## Run locally
 
 Requires Node.js 22.12 or newer. With the backend running on port 8080:
 
@@ -35,4 +36,4 @@ npm run build
 npm run preview -- --host 127.0.0.1
 ```
 
-The production build output is `dist/`. Browser traffic must go only to the Spring Boot API, never directly to PostgreSQL, CV storage, or an AI provider.
+The production build output is `dist/`. Browser traffic must go only to the Spring Boot API, never directly to MySQL, CV storage, or an AI provider.

@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import App from "../src/App";
-import type { JobCardDto, JobDetailDto, JobInput, ManagedJobDto } from "../src/job-api";
-import type { Page } from "../src/company-api";
-import type { Role } from "../src/data";
+import App from "../src/app/App";
+import type { JobCardDto, JobDetailDto, JobInput, ManagedJobDto } from "../src/features/jobs/job-api";
+import type { Page } from "../src/features/company/company-api";
+import type { Role } from "../src/shared/data";
 import { authConfig, sessionFor } from "./auth-fixtures";
 
 const companyId = "00000000-0000-0000-0000-000000000020";
@@ -24,7 +24,6 @@ const card: JobCardDto = {
   applicationDeadline: "2026-10-30T23:59:59Z",
   publishedAt: "2026-09-20T10:00:00Z",
   eligibility: { canApply: true, reasonCode: null },
-  favorite: false,
 };
 const detail: JobDetailDto = {
   ...card,
@@ -56,11 +55,10 @@ function managed(status: ManagedJobDto["status"] = "DRAFT", version = 4): Manage
     createdAt: "2026-09-18T10:00:00Z",
     updatedAt: "2026-09-20T10:00:00Z",
     createdByUserId: "00000000-0000-0000-0000-000000000001",
-    readiness: { embedding: "NOT_READY", matching: "NOT_READY", reasonCode: null, updatedAt: null },
+    readiness: { matching: "NOT_READY", reasonCode: null, updatedAt: null },
     applicationCount: 0,
     allowedActions,
     eligibility: { canApply: false, reasonCode: "CANDIDATE_REQUIRED" },
-    favorite: null,
   };
 }
 

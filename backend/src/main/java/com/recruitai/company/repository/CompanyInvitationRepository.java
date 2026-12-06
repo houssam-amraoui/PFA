@@ -21,7 +21,7 @@ public interface CompanyInvitationRepository extends JpaRepository<CompanyInvita
     @Query("""
             select i from CompanyInvitation i
              where i.companyId = :companyId
-               and (:q is null or lower(i.email) like :q escape '\\')
+               and (:q is null or lower(i.email) like :q ESCAPE '!')
                and (:status is null or i.status = :status)
             """)
     Page<CompanyInvitation> findScoped(@Param("companyId") UUID companyId,
@@ -47,3 +47,5 @@ public interface CompanyInvitationRepository extends JpaRepository<CompanyInvita
     int expirePending(@Param("companyId") UUID companyId, @Param("now") Instant now,
             @Param("pending") InvitationStatus pending, @Param("expired") InvitationStatus expired);
 }
+
+

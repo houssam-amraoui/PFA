@@ -8,7 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
@@ -16,11 +16,12 @@ import org.testcontainers.utility.DockerImageName;
 import static org.assertj.core.api.Assertions.*;
 
 @SpringBootTest
+@org.springframework.context.annotation.Import(com.recruitai.MySqlJdbcTestConfiguration.class)
 @Testcontainers
 class CandidatePersistenceIT {
     @Container
-    static final PostgreSQLContainer<?> DATABASE = new PostgreSQLContainer<>(
-            DockerImageName.parse("pgvector/pgvector:0.8.2-pg17").asCompatibleSubstituteFor("postgres"));
+    static final MySQLContainer<?> DATABASE = new MySQLContainer<>(
+            DockerImageName.parse("mysql:8.4"));
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
@@ -49,7 +50,7 @@ class CandidatePersistenceIT {
                 UUID.randomUUID(), "spring boot", "SPRING BOOT")).hasRootCauseInstanceOf(SQLException.class);
         assertThatThrownBy(() -> jdbc.update("update candidate_profiles set city='Casablanca',country=null where id=?", profile))
                 .hasRootCauseInstanceOf(SQLException.class);
-        assertThatThrownBy(() -> jdbc.update("insert into experiences(id,candidate_profile_id,job_title,company_name,start_date,end_date,current,position) values (?,?,?,?,date '2025-02-01',date '2025-01-01',false,0)",
+        assertThatThrownBy(() -> jdbc.update("insert into experiences(id,candidate_profile_id,job_title,company_name,start_date,end_date,current,position) values (?,?,?,?,'2025-02-01','2025-01-01',false,0)",
                 UUID.randomUUID(), profile, "Developer", "Example")).hasRootCauseInstanceOf(SQLException.class);
     }
 }

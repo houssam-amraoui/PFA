@@ -20,7 +20,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
@@ -28,12 +28,12 @@ import org.testcontainers.utility.DockerImageName;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
+@org.springframework.context.annotation.Import(com.recruitai.MySqlJdbcTestConfiguration.class)
 @Testcontainers
 class AdminPersistenceIT {
     @Container
-    static final PostgreSQLContainer<?> DATABASE = new PostgreSQLContainer<>(
-            DockerImageName.parse("pgvector/pgvector:0.8.2-pg17")
-                    .asCompatibleSubstituteFor("postgres"));
+    static final MySQLContainer<?> DATABASE = new MySQLContainer<>(
+            DockerImageName.parse("mysql:8.4"));
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
@@ -51,7 +51,7 @@ class AdminPersistenceIT {
     @Autowired AdminService admin;
 
     @Test
-    void adminSearchesAndCountsUsePostgresFiltersAndEnumGroups() {
+    void adminSearchesAndCountsUseDatabaseFiltersAndEnumGroups() {
         UUID adminId = user("admin-search@example.test", "Ada", "Admin", "PLATFORM_ADMIN", true);
         UUID candidateId = user("candidate-search@example.test", "Grace", "Hopper", "CANDIDATE", false);
         UUID companyId = UUID.randomUUID();

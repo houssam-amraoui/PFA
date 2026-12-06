@@ -18,9 +18,8 @@ class ModuleBoundariesTest {
             Map.entry("matching", Set.of("candidate", "job", "cv", "ai", "company", "application")),
             Map.entry("application", Set.of("candidate", "job", "cv", "company")),
             Map.entry("interview", Set.of("application", "company")),
-            Map.entry("notification", Set.of("application", "interview", "company", "user")),
             Map.entry("access", Set.of("cv", "candidate", "application", "matching", "company")),
-            Map.entry("dashboard", Set.of("candidate", "company", "job", "cv", "matching", "application", "interview", "notification")),
+            Map.entry("dashboard", Set.of("candidate", "company", "job", "cv", "matching", "application", "interview")),
             Map.entry("admin", Set.of("user", "company", "job", "application")));
 
     @Test

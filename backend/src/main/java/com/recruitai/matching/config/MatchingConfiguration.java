@@ -6,5 +6,5 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
-@EnableConfigurationProperties({EmbeddingProperties.class, MatchScoringProperties.class})
+@EnableConfigurationProperties(MatchScoringProperties.class)
 public class MatchingConfiguration {}

@@ -4,6 +4,10 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.recruitai.candidate.api.EducationLevel;
 import com.recruitai.cv.dto.CvAnalysisResult;
 import com.recruitai.cv.dto.CvAnalysisResult.*;
 import java.math.BigDecimal;
@@ -33,6 +37,42 @@ final class CvAnalysisResultParser {
             return validate(mapper.readValue(json, CvAnalysisResult.class));
         } catch (JsonProcessingException | IllegalArgumentException exception) {
             throw invalid();
+        }
+    }
+
+    CvAnalysisResult parseProvider(String json) {
+        try {
+            if (json == null || json.isBlank()) throw invalid();
+            JsonNode root = mapper.readTree(json);
+            if (!root.isObject()) throw invalid();
+            // Only provider suggestions tolerate missing facts. Stored snapshots and API inputs
+            // retain their strict contracts. Never guess an equivalent education qualification.
+            normalizeEntries(root.get("education"), 30, List.of("degree", "institution"), true);
+            normalizeEntries(root.get("experiences"), 50, List.of("jobTitle", "companyName", "startDate", "current"), false);
+            return parse(mapper.writeValueAsString(root));
+        } catch (JsonProcessingException | IllegalArgumentException exception) {
+            throw invalid();
+        }
+    }
+
+    private static void normalizeEntries(JsonNode node, int max, List<String> required, boolean education) {
+        if (node == null || node.isNull()) return;
+        if (!(node instanceof ArrayNode entries) || entries.size() > max) throw invalid();
+        for (int index = entries.size() - 1; index >= 0; index--) {
+            if (!(entries.get(index) instanceof ObjectNode entry)) throw invalid();
+            boolean missing = required.stream().anyMatch(field -> entry.get(field) == null
+                    || entry.get(field).isNull()
+                    || (entry.get(field).isTextual() && entry.get(field).textValue().isBlank()));
+            if (missing) {
+                entries.remove(index);
+                continue;
+            }
+            if (education && entry.hasNonNull("level")) {
+                JsonNode level = entry.get("level");
+                if (!level.isTextual()) throw invalid();
+                try { EducationLevel.valueOf(level.textValue()); }
+                catch (IllegalArgumentException exception) { entry.putNull("level"); }
+            }
         }
     }
 

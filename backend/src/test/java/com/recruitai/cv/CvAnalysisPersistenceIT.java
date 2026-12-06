@@ -2,13 +2,14 @@ package com.recruitai.cv;
 
 import java.sql.SQLException;
 import java.util.UUID;
+import com.recruitai.cv.repository.CvAnalysisRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
@@ -17,10 +18,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
+@org.springframework.context.annotation.Import(com.recruitai.MySqlJdbcTestConfiguration.class)
 @Testcontainers
 class CvAnalysisPersistenceIT {
-    @Container static final PostgreSQLContainer<?> DATABASE = new PostgreSQLContainer<>(
-            DockerImageName.parse("pgvector/pgvector:0.8.2-pg17").asCompatibleSubstituteFor("postgres"));
+    @Container static final MySQLContainer<?> DATABASE = new MySQLContainer<>(
+            DockerImageName.parse("mysql:8.4"));
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
@@ -31,6 +33,7 @@ class CvAnalysisPersistenceIT {
     }
 
     @Autowired JdbcTemplate jdbc;
+    @Autowired CvAnalysisRepository analyses;
 
     @Test
     void migrationEnforcesAnalysisOwnershipStateAndOneRunningAttempt() {
@@ -50,6 +53,17 @@ class CvAnalysisPersistenceIT {
                 .hasRootCauseInstanceOf(SQLException.class);
     }
 
+    @Test
+    void countsOnlyTheLatestAnalysisStatusForEachActiveCv() {
+        UUID profile = profile();
+        UUID cv = cv(profile);
+        completedAnalysis(cv, profile, 1);
+        failedAnalysis(cv, profile, 2);
+
+        assertThat(analyses.countLatestStatus(profile, "COMPLETED")).isZero();
+        assertThat(analyses.countLatestStatus(profile, "FAILED")).isOne();
+    }
+
     private UUID analysis(UUID cv, UUID profile, int attempt, String status) {
         UUID id = UUID.randomUUID();
         jdbc.update("""
@@ -58,6 +72,22 @@ class CvAnalysisPersistenceIT {
                 values (?,?,?,?,?,0,now())
                 """, id, cv, profile, attempt, status);
         return id;
+    }
+
+    private void completedAnalysis(UUID cv, UUID profile, int attempt) {
+        jdbc.update("""
+                insert into cv_analyses(id,cv_document_id,candidate_profile_id,attempt_number,status,
+                                        captured_profile_version,created_at,completed_at)
+                values (?,?,?,?, 'COMPLETED',0,now(),now())
+                """, UUID.randomUUID(), cv, profile, attempt);
+    }
+
+    private void failedAnalysis(UUID cv, UUID profile, int attempt) {
+        jdbc.update("""
+                insert into cv_analyses(id,cv_document_id,candidate_profile_id,attempt_number,status,
+                                        captured_profile_version,created_at,completed_at,error_code,error_message)
+                values (?,?,?,?, 'FAILED',0,now(),now(),'TEST_FAILURE','Synthetic failure')
+                """, UUID.randomUUID(), cv, profile, attempt);
     }
 
     private UUID cv(UUID profile) {

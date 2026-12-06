@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import App from "../src/App";
-import type { CompanyView, InvitationView, MemberView, Page } from "../src/company-api";
+import App from "../src/app/App";
+import type { CompanyView, InvitationView, MemberView, Page } from "../src/features/company/company-api";
 import { authConfig, sessionFor } from "./auth-fixtures";
 
 const companyId = "00000000-0000-0000-0000-000000000020";

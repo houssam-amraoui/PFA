@@ -73,6 +73,6 @@ class CandidateProfileControllerTest {
         return new CandidateProfileView(UUID.randomUUID(), userId, "ada@example.com", "Ada", "Lovelace",
                 null, null, null, null, null, null, null, List.of(), List.of(), List.of(), List.of(), List.of(),
                 List.of(), List.of(), Set.of(), Set.of(), ProfileVisibility.PRIVATE, 0, null, null,
-                new ReadinessView(Readiness.NOT_READY, Readiness.NOT_READY, "NO_ANALYZED_PROFILE", null), Instant.now());
+                new ReadinessView(Readiness.NOT_READY, "NO_ANALYZED_PROFILE", null), Instant.now());
     }
 }

@@ -163,14 +163,14 @@ public class JobService implements JobDashboardAccess, JobAdministration {
 
     @Transactional(readOnly = true)
     public PageResponse<JobCard> publicJobs(PublicJobQuery query, String role) {
-        org.springframework.data.domain.Page<UUID> page = jobs.findPublicIds(clock.instant(), query.q(),
+        org.springframework.data.domain.Page<String> page = jobs.findPublicIds(clock.instant(), query.q(),
                 query.workModes().isEmpty(), names(query.workModes()),
                 query.contractTypes().isEmpty(), names(query.contractTypes()),
                 query.city(), query.country(), query.companyId(), query.minExperience(),
                 query.maxExperience(), query.educationLevels().isEmpty(), names(query.educationLevels()),
                 query.skills().isEmpty(), safe(query.skills()), query.sortField(), query.sortDirection(),
                 PageRequest.of(query.page(), query.size()));
-        List<Job> ordered = ordered(page.getContent());
+        List<Job> ordered = ordered(page.getContent().stream().map(UUID::fromString).toList());
         Map<UUID, CompanySummary> companyMap = companyMap(ordered);
         List<JobCard> items = ordered.stream().map(job -> card(job, requiredCompany(companyMap, job.companyId()), role)).toList();
         return new PageResponse<>(items, page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
@@ -192,11 +192,11 @@ public class JobService implements JobDashboardAccess, JobAdministration {
             CompanyJobQuery query) {
         CompanyMembershipSnapshot membership = authorizeMembership(userId, role);
         if (!membership.companyId().equals(companyId)) throw notFound();
-        org.springframework.data.domain.Page<UUID> page = jobs.findCompanyIds(companyId, query.q(), query.statuses().isEmpty(),
+        org.springframework.data.domain.Page<String> page = jobs.findCompanyIds(companyId, query.q(), query.statuses().isEmpty(),
                 names(query.statuses()), query.workModes().isEmpty(), names(query.workModes()),
                 query.contractTypes().isEmpty(), names(query.contractTypes()), query.sortField(),
                 query.sortDirection(), PageRequest.of(query.page(), query.size()));
-        List<Job> ordered = ordered(page.getContent());
+        List<Job> ordered = ordered(page.getContent().stream().map(UUID::fromString).toList());
         CompanySummary company = company(companyId);
         Requirements requirements = requirements(ordered);
         List<ManagedJob> items = ordered.stream().map(job -> managed(job, company, requirements)).toList();
@@ -241,10 +241,10 @@ public class JobService implements JobDashboardAccess, JobAdministration {
             String sort, int page, int size) {
         String search = adminSearch(q);
         String[] sortParts = adminSort(sort);
-        org.springframework.data.domain.Page<UUID> result = jobs.findAdminIds(search, statuses.isEmpty(), names(statuses), companyId,
+        org.springframework.data.domain.Page<String> result = jobs.findAdminIds(search, statuses.isEmpty(), names(statuses), companyId,
                 verificationStatuses.isEmpty(), safe(verificationStatuses), sortParts[0], sortParts[1],
                 PageRequest.of(page, size));
-        List<Job> ordered = ordered(result.getContent());
+        List<Job> ordered = ordered(result.getContent().stream().map(UUID::fromString).toList());
         Map<UUID, CompanySummary> companyMap = companyMap(ordered);
         Requirements requirements = requirements(ordered);
         return new JobAdministration.Page<>(ordered.stream().map(job -> adminJob(job,
@@ -366,13 +366,13 @@ public class JobService implements JobDashboardAccess, JobAdministration {
     private JobCard card(Job job, CompanySummary company, String role) {
         return new JobCard(job.id(), job.title(), companyCard(company), job.city(), job.country(),
                 job.workMode(), job.contractType(), job.minimumExperienceYears(), job.status(),
-                job.applicationDeadline(), job.publishedAt(), eligibility(role), null);
+                job.applicationDeadline(), job.publishedAt(), eligibility(role));
     }
 
     private JobDetail detail(Job job, CompanySummary company, String role, Requirements requirements) {
         return new JobDetail(job.id(), job.title(), companyCard(company), job.city(), job.country(),
                 job.workMode(), job.contractType(), job.minimumExperienceYears(), job.status(),
-                job.applicationDeadline(), job.publishedAt(), eligibility(role), null, job.description(),
+                job.applicationDeadline(), job.publishedAt(), eligibility(role), job.description(),
                 job.educationLevel(), skillViews(job, requirements.skills()),
                 languageViews(job, requirements.languages()), null);
     }
@@ -381,10 +381,10 @@ public class JobService implements JobDashboardAccess, JobAdministration {
         return new ManagedJob(job.id(), job.title(), companyCard(company), job.city(), job.country(),
                 job.workMode(), job.contractType(), job.minimumExperienceYears(), job.status(),
                 job.applicationDeadline(), job.publishedAt(), new Eligibility(false, "CANDIDATE_REQUIRED"),
-                null, job.description(), job.educationLevel(), skillViews(job, requirements.skills()),
+                job.description(), job.educationLevel(), skillViews(job, requirements.skills()),
                 languageViews(job, requirements.languages()), null, job.version(), job.createdAt(),
                 job.updatedAt(), job.createdByUserId(), new ReadinessView(Readiness.NOT_READY,
-                Readiness.NOT_READY, "MATCHING_NOT_AVAILABLE", job.updatedAt()), 0, actions(job.status()));
+                "MATCHING_NOT_AVAILABLE", job.updatedAt()), 0, actions(job.status()));
     }
 
     private static JobDashboardAccess.RecentJob dashboardJob(ManagedJob value) {
@@ -393,7 +393,7 @@ public class JobService implements JobDashboardAccess, JobAdministration {
                 value.city(), value.country(), value.workMode(), value.contractType(), value.minimumExperienceYears(),
                 value.status(), value.applicationDeadline(), value.publishedAt(),
                 new JobDashboardAccess.DashboardEligibility(value.eligibility().canApply(), value.eligibility().reasonCode()),
-                value.favorite(), value.description(), value.educationLevel(),
+                value.description(), value.educationLevel(),
                 value.skills().stream().map(item -> new JobDashboardAccess.DashboardSkill(
                         item.id(), item.name(), item.required(), item.weight())).toList(),
                 value.languages().stream().map(item -> new JobDashboardAccess.DashboardLanguage(
@@ -401,7 +401,7 @@ public class JobService implements JobDashboardAccess, JobAdministration {
                 value.currentApplication() == null ? null : new JobDashboardAccess.DashboardCurrentApplication(
                         value.currentApplication().id(), value.currentApplication().status()),
                 value.version(), value.createdAt(), value.updatedAt(),
-                value.createdByUserId(), new JobDashboardAccess.DashboardReadiness(value.readiness().embedding(),
+                value.createdByUserId(), new JobDashboardAccess.DashboardReadiness(
                         value.readiness().matching(), value.readiness().reasonCode(), value.readiness().updatedAt()),
                 value.applicationCount(), value.allowedActions());
     }
@@ -449,8 +449,8 @@ public class JobService implements JobDashboardAccess, JobAdministration {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
                     "Search text must contain between 1 and 200 characters.");
         }
-        return "%" + value.toLowerCase(Locale.ROOT).replace("\\", "\\\\")
-                .replace("%", "\\%").replace("_", "\\_") + "%";
+        return "%" + value.toLowerCase(Locale.ROOT).replace("!", "!!")
+                .replace("%", "!%").replace("_", "!_") + "%";
     }
 
     private static String[] adminSort(String raw) {

@@ -1,2 +1,2 @@
-/** Embeddings, deterministic scores, and stored rankings. Feature implementation is intentionally deferred. */
+/** Deterministic scores and stored rankings. */
 package com.recruitai.matching;

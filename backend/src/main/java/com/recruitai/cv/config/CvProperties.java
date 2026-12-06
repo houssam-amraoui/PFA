@@ -16,7 +16,7 @@ public class CvProperties {
     @Positive
     private long maxDocxExpandedBytes = 50L * 1024 * 1024;
     @Positive
-    private int maxDocxEntries = 10_000;
+    private int maxDocxEntries = 12_000;
     @Positive
     private int maxExtractedCharacters = 500_000;
 

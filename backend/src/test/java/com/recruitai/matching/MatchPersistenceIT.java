@@ -2,6 +2,7 @@ package com.recruitai.matching;
 
 import com.recruitai.matching.entity.MatchResult.SkillDetailData;
 import com.recruitai.matching.entity.MatchSkillType;
+import com.recruitai.matching.repository.MatchRankingRepository;
 import com.recruitai.matching.service.ComponentScore;
 import com.recruitai.matching.service.MatchScoreAggregator;
 import com.recruitai.matching.service.MatchScoreAggregator.MatchComponent;
@@ -11,15 +12,16 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
@@ -28,10 +30,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
+@org.springframework.context.annotation.Import(com.recruitai.MySqlJdbcTestConfiguration.class)
 @Testcontainers
 class MatchPersistenceIT {
-    @Container static final PostgreSQLContainer<?> DATABASE = new PostgreSQLContainer<>(
-            DockerImageName.parse("pgvector/pgvector:0.8.2-pg17").asCompatibleSubstituteFor("postgres"));
+    @Container static final MySQLContainer<?> DATABASE = new MySQLContainer<>(
+            DockerImageName.parse("mysql:8.4"));
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
@@ -44,6 +47,30 @@ class MatchPersistenceIT {
     @Autowired JdbcTemplate jdbc;
     @Autowired MatchScoreAggregator aggregator;
     @Autowired MatchUpsertService upserts;
+    @Autowired MatchRankingRepository rankings;
+
+    @Test
+    void candidateRankingBindsInstantAsUtcMySqlTimestamp() {
+        UUID profile = profile();
+        UUID job = job();
+        jdbc.update("update companies set verification_status='VERIFIED' where id=(select company_id from jobs where id=?)", job);
+        jdbc.update("""
+                update jobs set status='PUBLISHED', description='Test job', work_mode='REMOTE',
+                  contract_type='FULL_TIME', application_deadline=?, published_at=now()
+                where id=?
+                """, Instant.now().plusSeconds(3600).atOffset(java.time.ZoneOffset.UTC), job);
+
+        var criteria = new MatchRankingRepository.CandidateCriteria(
+                Instant.now(), null, Set.of(), Set.of(), null, null, null,
+                null, null, Set.of(), Set.of(), null,
+                "m.total_score desc", 0, 20);
+
+        var result = rankings.candidate(profile, criteria, "v1");
+
+        assertThat(result.eligibleCount()).isEqualTo(1);
+        assertThat(result.scoredCount()).isZero();
+        assertThat(result.ids()).isEmpty();
+    }
 
     @Test
     void storesMatchProvenanceAndSkillDetailsAndRejectsInvalidApplicability() {
@@ -59,7 +86,7 @@ class MatchPersistenceIT {
                 UUID.randomUUID(), match, skill, "Java", "MATCHED");
 
         assertThat(jdbc.queryForObject("select total_score from match_results where id=?", String.class, match))
-                .isEqualTo("87.50");
+                .isEqualTo("95.00");
         assertThat(jdbc.queryForObject("select count(*) from match_skill_details where match_result_id=?", Integer.class, match))
                 .isEqualTo(1);
 
@@ -67,7 +94,8 @@ class MatchPersistenceIT {
         UUID invalidAnalysis = analysis(invalidProfile);
         assertThatThrownBy(() -> insertMatch(UUID.randomUUID(), invalidProfile, invalidAnalysis, job(), now,
                 "0.00", false, "0.0000000000"))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOf(DataAccessException.class)
+                .hasRootCauseInstanceOf(java.sql.SQLException.class);
     }
 
     @Test
@@ -78,15 +106,12 @@ class MatchPersistenceIT {
                 MatchComponent.EXPERIENCE, ComponentScore.applicable(new BigDecimal("100"), "experience met"),
                 MatchComponent.EDUCATION, ComponentScore.inapplicable("not required"),
                 MatchComponent.LOCATION, ComponentScore.applicable(new BigDecimal("100"), "location met"),
-                MatchComponent.LANGUAGE, ComponentScore.inapplicable("not required"),
-                MatchComponent.SEMANTIC, ComponentScore.applicable(new BigDecimal("80"), "compatible vectors")));
-        var first = upserts.upsert(new MatchUpsertCommand(profile, job, analysis, 1, 1,
-                "openai", "embed", "configured", 3, aggregation,
+                MatchComponent.LANGUAGE, ComponentScore.inapplicable("not required")));
+        var first = upserts.upsert(new MatchUpsertCommand(profile, job, analysis, 1, 1, aggregation,
                 List.of(new SkillDetailData(skill, "Java", MatchSkillType.MISSING_REQUIRED))));
         UUID matchId = first.id();
 
-        var second = upserts.upsert(new MatchUpsertCommand(profile, job, analysis, 1, 2,
-                "openai", "embed", "configured", 3, aggregation,
+        var second = upserts.upsert(new MatchUpsertCommand(profile, job, analysis, 1, 2, aggregation,
                 List.of(new SkillDetailData(skill, "Java", MatchSkillType.MATCHED))));
 
         assertThat(second.id()).isEqualTo(matchId);
@@ -102,16 +127,17 @@ class MatchPersistenceIT {
             String educationScore, boolean educationApplicable, String educationWeight) {
         jdbc.update("""
                 insert into match_results(id,candidate_profile_id,job_id,source_analysis_id,profile_revision,
-                  job_revision,provider,model,model_revision,dimensions,scoring_version,total_score,
+                  job_revision,scoring_version,total_score,
                   skill_score,skill_applicable,skill_weight,experience_score,experience_applicable,experience_weight,
                   education_score,education_applicable,education_weight,location_score,location_applicable,location_weight,
-                  language_score,language_applicable,language_weight,semantic_score,semantic_applicable,semantic_weight,
+                  language_score,language_applicable,language_weight,
                   component_evidence,explanation,calculated_at)
-                values (?,?,?,?,1,1,'openai','embed','configured',3,'v1',87.50,
-                  100,true,0.5000000000,75,true,0.2000000000,?::numeric,?,?::numeric,
-                  100,true,0.1000000000,null,false,0.0000000000,90,true,0.2000000000,
-                  '{}'::jsonb,'Stored deterministic explanation',?)
-                """, id, profile, job, analysis, educationScore, educationApplicable, educationWeight, now);
+                values (?,?,?,?,1,1,'v2',95.00,
+                  100,true,0.5000000000,75,true,0.2000000000,CAST(? AS DECIMAL(5,2)),?,CAST(? AS DECIMAL(12,10)),
+                  100,true,0.3000000000,null,false,0.0000000000,
+                  CAST('{}' AS JSON),'Stored deterministic explanation',?)
+                """, id, profile, job, analysis, educationScore, educationApplicable, educationWeight,
+                now.atOffset(java.time.ZoneOffset.UTC));
     }
 
     private UUID profile() {

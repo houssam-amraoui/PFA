@@ -27,9 +27,9 @@ Codex must implement the system according to the following constraints:
 2. Use **Java and Spring Boot** for the backend.
 3. Build exactly **one Spring Boot application** as a modular monolith.
 4. Do **not** create microservices or independently deployable backend services.
-5. Keep all domain models, repositories, business logic, controllers, security, AI integration, matching logic, notifications, and background jobs inside the same Spring Boot project.
-6. Use one primary PostgreSQL database for the entire application.
-7. Use PostgreSQL with the `pgvector` extension for embedding storage and semantic similarity search.
+5. Keep all domain models, repositories, business logic, controllers, security, AI integration, matching logic, and background jobs inside the same Spring Boot project.
+6. Use one primary MySQL 8.4 database for the entire application.
+7. Use MySQL 8.4 for relational application and deterministic matching data.
 8. Store uploaded CV files locally for the initial version. The storage implementation must be behind a Java interface so it can be replaced later without changing business logic.
 9. Use REST APIs between the React frontend and the Spring Boot backend.
 10. Do not use Spring Cloud Gateway, Eureka, OpenFeign, Spring Cloud Config, Kafka, RabbitMQ, or database-per-service patterns.
@@ -46,7 +46,7 @@ Recruitment platforms commonly suffer from two problems:
 
 Traditional keyword search cannot reliably understand related concepts. For example, a job may request a "Backend Developer" while a CV describes the candidate as a "Spring Boot Developer." The words differ, but the professional meaning is closely related.
 
-RecruitAI combines structured matching rules with semantic similarity so that recommendations are relevant, explainable, and not based only on exact keyword matches.
+RecruitAI uses transparent structured matching rules so recommendations are deterministic and explainable.
 
 ---
 
@@ -86,10 +86,9 @@ A candidate can:
 - View CV analysis results and correct extracted information.
 - View recommended jobs ranked by match score.
 - Search and filter jobs.
-- Save jobs to favorites.
 - Apply to jobs using a selected CV.
 - Track application status.
-- View notifications and interview invitations.
+- View interview invitations.
 
 ### 6.2 Recruiter
 
@@ -152,7 +151,7 @@ Use these backend role constants:
    - Apache POI for DOCX.
 5. The backend sends the extracted text to the configured AI provider through Spring AI.
 6. The AI response is validated and converted to structured domain data.
-7. The backend saves the raw extracted text, structured analysis, and embedding.
+7. The backend saves the raw extracted text and structured analysis.
 8. The analysis status changes from `PENDING` to `PROCESSING`, then to `COMPLETED` or `FAILED`.
 9. The candidate can review and correct extracted information.
 10. The matching engine calculates job recommendations after successful analysis.
@@ -191,14 +190,13 @@ The backend must not trust AI output blindly. It must validate required fields, 
 1. An authorized recruiter creates a draft job.
 2. The recruiter enters the job title, description, required skills, optional skills, experience, education, location, work mode, contract type, required languages, and application deadline.
 3. The recruiter publishes the job.
-4. The backend creates or updates the job embedding.
-5. The matching engine ranks existing candidates for the job.
+4. The matching engine ranks existing candidates for the job.
 
 ### 7.4 Candidate-to-Job Matching
 
 1. The system loads an analyzed candidate profile.
 2. It compares the candidate with active jobs whose deadlines have not passed.
-3. It calculates structured component scores and semantic similarity.
+3. It calculates structured component scores.
 4. It creates or updates match results.
 5. It returns jobs ordered by the total score in descending order.
 6. Each result includes the total score, component scores, matched skills, missing skills, and an explanation.
@@ -232,8 +230,7 @@ Required application statuses:
 
 1. A recruiter schedules an interview for an eligible application.
 2. The interview contains a date/time, time zone, location or online meeting link, and optional instructions.
-3. The candidate receives an in-app notification.
-4. The candidate may accept or decline the invitation.
+3. The candidate may accept or decline the invitation.
 
 ---
 
@@ -284,7 +281,6 @@ Required application statuses:
 - Extract structured CV data.
 - Generate a professional summary.
 - Normalize skill names where possible.
-- Generate embeddings for candidate profiles and jobs.
 - Record provider errors without exposing API keys or sensitive CV content in logs.
 
 ### FR-07: Matching and Explainability
@@ -296,23 +292,14 @@ Required application statuses:
 - Provide matched skills, missing required skills, component scores, and a concise explanation.
 - The deterministic backend calculation is the source of truth for the numeric score. AI may help generate wording but must not invent or change the numeric score.
 
-### FR-08: Favorites and Applications
+### FR-08: Applications
 
-- Candidates can add or remove job favorites.
 - Prevent duplicate active applications by the same candidate to the same job.
 - Store the exact CV selected for an application.
 - Store application status history with actor and timestamp.
 - Recruiters can add private notes that candidates cannot access.
 
-### FR-09: Notifications
-
-- Provide in-app notifications.
-- Notify candidates when an application status changes or an interview is scheduled.
-- Notify relevant recruiters when a candidate submits an application.
-- Mark notifications as read or unread.
-- Email delivery is optional for the MVP and must not block core operations.
-
-### FR-10: Administration
+### FR-09: Administration
 
 - List and search users and companies.
 - Verify company accounts.
@@ -328,24 +315,22 @@ The total score must be between 0 and 100. The first implementation should use t
 
 | Component | Weight |
 |---|---:|
-| Required and preferred skill match | 45% |
-| Experience match | 20% |
-| Education match | 10% |
-| Location and work-mode match | 10% |
-| Language match | 5% |
-| Semantic similarity | 10% |
+| Required and preferred skill match | 50% |
+| Experience match | 22% |
+| Education match | 11% |
+| Location and work-mode match | 11% |
+| Language match | 6% |
 | **Total** | **100%** |
 
 Formula:
 
 ```text
 Total Match Score =
-  (Skill Score × 0.45) +
-  (Experience Score × 0.20) +
-  (Education Score × 0.10) +
-  (Location/Work Mode Score × 0.10) +
-  (Language Score × 0.05) +
-  (Semantic Similarity Score × 0.10)
+  (Skill Score × 0.50) +
+  (Experience Score × 0.22) +
+  (Education Score × 0.11) +
+  (Location/Work Mode Score × 0.11) +
+  (Language Score × 0.06)
 ```
 
 Each component score must be normalized to a value from 0 to 100 before applying its weight. Store both the total score and the components.
@@ -360,7 +345,6 @@ Rules for the initial implementation:
 - Having more experience than required must not reduce the score.
 - A remote job can satisfy a location mismatch when the candidate accepts remote work.
 - Missing optional data should not automatically produce a zero score; redistribute or handle the relevant component according to a documented rule.
-- Semantic similarity must be calculated using pgvector distance and converted to a normalized score.
 - Match explanations must be derived from stored component results so that they remain consistent with the score.
 
 ---
@@ -382,7 +366,7 @@ Expected example ordering:
 1. **Backend Java Developer — approximately 95%**  
    Required skills: Java, Spring Boot, REST API, MySQL, Git.
 2. **Full Stack Developer — approximately 65%**  
-   Required skills: Spring Boot, React, PostgreSQL, Docker. Missing React and Docker reduce the score.
+   Required skills: Spring Boot, React, MySQL 8.4, Docker. Missing React and Docker reduce the score.
 3. **Python Data Analyst — approximately 25%**  
    Required skills: Python, Pandas, Power BI, SQL.
 
@@ -415,7 +399,6 @@ com.recruitai
 ├── matching
 ├── application
 ├── interview
-├── notification
 └── admin
 ```
 
@@ -443,8 +426,8 @@ Rules:
 ### 11.1 Runtime Components
 
 - **React single-page application:** user interface.
-- **Spring Boot modular monolith:** REST API, security, domain logic, AI integration, matching, notifications, file access, and background execution.
-- **PostgreSQL + pgvector:** relational data and embeddings.
+- **Spring Boot modular monolith:** REST API, security, domain logic, AI integration, matching, file access, and background execution.
+- **MySQL 8.4:** relational data and stored deterministic match results.
 - **Local file directory:** original CV files for the MVP.
 - **Configured AI provider:** OpenAI or local LM Studio, accessed from the Spring Boot application through Spring AI.
 
@@ -475,30 +458,23 @@ All of the following models must be implemented inside the single Spring Boot ap
 
 - `CvDocument`: id, candidateProfileId, originalFilename, storedFilename, mimeType, sizeBytes, storagePath, primaryCv, uploadedAt.
 - `CvAnalysis`: id, cvDocumentId, status, extractedText, professionalSummary, suggestedJobTitle, extractedExperienceYears, rawAiResponse, errorMessage, startedAt, completedAt.
-- `CandidateEmbedding`: id, candidateProfileId, cvAnalysisId, embeddingModel, vector, updatedAt.
 
 ### 12.4 Jobs
 
 - `Job`: id, companyId, createdByUserId, title, description, city, country, workMode, contractType, minimumExperienceYears, educationLevel, status, applicationDeadline, publishedAt, createdAt, updatedAt.
 - `JobSkill`: jobId, skillId, required, weight.
 - `JobLanguage`: jobId, languageId, minimumLevel, required.
-- `JobEmbedding`: id, jobId, embeddingModel, vector, updatedAt.
-- `FavoriteJob`: candidateProfileId, jobId, createdAt.
 
 ### 12.5 Matching, Applications, and Interviews
 
-- `MatchResult`: id, candidateProfileId, jobId, totalScore, skillScore, experienceScore, educationScore, locationScore, languageScore, semanticScore, explanation, calculatedAt.
+- `MatchResult`: id, candidateProfileId, jobId, totalScore, skillScore, experienceScore, educationScore, locationScore, languageScore, explanation, calculatedAt.
 - `MatchSkillDetail`: id, matchResultId, skillId, matchType (`MATCHED`, `MISSING_REQUIRED`, `MISSING_OPTIONAL`).
 - `JobApplication`: id, candidateProfileId, jobId, cvDocumentId, currentStatus, coverLetter, submittedAt, updatedAt.
 - `ApplicationStatusHistory`: id, applicationId, fromStatus, toStatus, changedByUserId, note, changedAt.
 - `RecruiterNote`: id, applicationId, authorUserId, content, createdAt, updatedAt.
 - `Interview`: id, applicationId, scheduledByUserId, scheduledAt, timeZone, mode, locationOrUrl, instructions, candidateResponse, createdAt, updatedAt.
 
-### 12.6 Notifications
-
-- `Notification`: id, recipientUserId, type, title, message, relatedEntityType, relatedEntityId, read, createdAt.
-
-### 12.7 Recommended Enumerations
+### 12.6 Recommended Enumerations
 
 - `UserRole`
 - `CompanyVerificationStatus`
@@ -511,7 +487,6 @@ All of the following models must be implemented inside the single Spring Boot ap
 - `ProficiencyLevel`
 - `InterviewMode`: `ONSITE`, `PHONE`, `VIDEO`
 - `CandidateResponse`: `PENDING`, `ACCEPTED`, `DECLINED`
-- `NotificationType`
 
 ---
 
@@ -566,22 +541,13 @@ Suggested endpoint groups:
 - `DELETE /api/v1/jobs/{id}`
 - `GET /api/v1/jobs/{id}/candidate-matches`
 
-### Favorites and Applications
+### Applications
 
-- `POST /api/v1/jobs/{id}/favorite`
-- `DELETE /api/v1/jobs/{id}/favorite`
-- `GET /api/v1/favorites`
 - `POST /api/v1/jobs/{id}/applications`
 - `GET /api/v1/applications/{id}`
 - `PATCH /api/v1/applications/{id}/status`
 - `POST /api/v1/applications/{id}/notes`
 - `POST /api/v1/applications/{id}/interviews`
-
-### Notifications
-
-- `GET /api/v1/notifications`
-- `PATCH /api/v1/notifications/{id}/read`
-- `PATCH /api/v1/notifications/read-all`
 
 ### Administration
 
@@ -622,11 +588,9 @@ API requirements:
 - Job search with filters.
 - Recommended jobs ranked by match score.
 - Job detail with score breakdown and explanation.
-- Favorites.
 - Application form.
 - Application tracking.
 - Interview invitations.
-- Notifications.
 
 ### 14.3 Recruiter and Company Pages
 
@@ -638,7 +602,6 @@ API requirements:
 - Candidate detail and authorized CV viewer/download.
 - Recruiter notes.
 - Interview scheduling.
-- Notifications.
 
 ### 14.4 Administrator Pages
 
@@ -661,15 +624,12 @@ API requirements:
 
 ## 15. Data and Persistence Requirements
 
-- Use PostgreSQL as the only application database.
-- Enable and use `pgvector` for embeddings.
+- Use MySQL 8.4 as the only application database.
 - Use Spring Data JPA for relational persistence.
 - Use Flyway or Liquibase for schema migrations.
 - Use database constraints and indexes for data integrity and query performance.
 - Add unique constraints where appropriate, including normalized skill names and candidate/job application uniqueness.
 - Store timestamps in UTC.
-- Keep embedding dimension configurable and consistent with the selected embedding model.
-- Recreate embeddings when the configured model changes.
 - Do not store CV binary content directly in the database for the MVP; store file metadata and the local storage path.
 
 ---
@@ -688,8 +648,6 @@ AI_PROVIDER
 AI_BASE_URL
 AI_API_KEY
 AI_CHAT_MODEL
-AI_EMBEDDING_MODEL
-AI_EMBEDDING_DIMENSIONS
 ```
 
 Requirements:
@@ -771,7 +729,7 @@ CV analysis and bulk match recalculation can take several seconds. Implement the
 - Unit tests for matching component calculations and score weighting.
 - Unit tests for authorization and application-status transition rules.
 - Service tests for CV analysis success and failure handling.
-- Repository integration tests using PostgreSQL-compatible testing, preferably Testcontainers.
+- Repository integration tests using MySQL 8.4-compatible testing, preferably Testcontainers.
 - Controller/API integration tests for critical flows.
 - File-upload validation tests.
 
@@ -793,19 +751,14 @@ CV analysis and bulk match recalculation can take several seconds. Implement the
 
 ## 21. Deployment and Development Environment
 
-Provide a Docker Compose configuration for local development containing:
-
-- PostgreSQL with pgvector enabled.
-- The Spring Boot backend.
-- The React frontend.
-- Optionally LM Studio is configured as an external host endpoint; it does not need to run inside Docker Compose.
+Use XAMPP MySQL for local development. Run the Spring Boot backend and React frontend directly on the host. LM Studio may also run as an external local process.
 
 Also provide:
 
 - `.env.example` without secrets.
 - Backend and frontend README instructions.
 - Database migration scripts.
-- A configurable local CV upload directory mounted as a volume.
+- A configurable local CV upload directory.
 - Health checks for the backend and database.
 
 Prometheus, Grafana, and distributed tracing are optional and outside the initial MVP unless time remains. Zipkin is not required because the backend is not distributed.
@@ -820,13 +773,12 @@ The MVP is complete when all of the following are demonstrated:
 2. A company user can create a company and an authorized recruiter can publish a job.
 3. A candidate can upload a valid PDF or DOCX CV.
 4. The system stores the CV, extracts text, invokes the configured AI provider, and saves validated structured analysis.
-5. The system creates candidate and job embeddings in PostgreSQL with pgvector.
-6. The system calculates and stores explainable match scores.
+5. The system calculates and stores explainable deterministic match scores.
 7. A candidate can view jobs ordered by match score, including matched and missing skills.
 8. A recruiter can view candidates ordered by match score for a company job.
-9. A candidate can favorite and apply to a job using a selected CV.
+9. A candidate can apply to a job using a selected CV.
 10. A recruiter can update application status and the candidate can see the change.
-11. A recruiter can schedule an interview and the candidate receives an in-app notification.
+11. A recruiter can schedule an interview and the candidate can view and respond to it.
 12. Role and ownership rules prevent unauthorized access.
 13. All backend features are contained in one Spring Boot project and use one database.
 14. No microservices, service discovery, API gateway, external message broker, or database-per-service architecture is present.
@@ -839,19 +791,19 @@ The MVP is complete when all of the following are demonstrated:
 Implement the product incrementally in this order:
 
 1. Create the React and Spring Boot project foundations.
-2. Configure PostgreSQL, pgvector, migrations, validation, error handling, and OpenAPI.
+2. Configure MySQL 8.4, migrations, validation, error handling, and OpenAPI.
 3. Implement users, authentication, JWT security, and role authorization.
 4. Implement candidate, company, and recruiter models and APIs.
 5. Implement job creation, publication, search, and filtering.
 6. Implement secure local CV upload and text extraction.
 7. Implement Spring AI integration and structured CV analysis.
-8. Implement embeddings and the matching algorithm with tests.
+8. Implement the deterministic matching algorithm with tests.
 9. Implement candidate recommendations and recruiter candidate ranking.
-10. Implement favorites, applications, status history, recruiter notes, and interviews.
-11. Implement in-app notifications and administrator features.
+10. Implement applications, status history, recruiter notes, and interviews.
+11. Implement administrator features.
 12. Complete frontend screens and connect them to the APIs.
 13. Add integration and end-to-end tests.
-14. Add Docker Compose, environment examples, seed data, and final documentation.
+14. Add XAMPP local-environment instructions, environment examples, seed data, and final documentation.
 
 Codex should keep the application runnable after each phase and should not introduce microservices at any later phase.
 
@@ -863,9 +815,10 @@ RecruitAI is a **modular monolith**:
 
 - One React frontend.
 - One Spring Boot backend application.
-- One PostgreSQL database with pgvector.
+- One MySQL 8.4 database.
 - One local file-storage implementation for CVs.
 - One configurable AI integration layer inside the backend.
 - All domain models and business modules in the same Spring Boot codebase.
 
 This decision is mandatory for the project. Any future scaling discussion may describe possible evolution, but the implementation defined by this PRD must not use microservices.
+

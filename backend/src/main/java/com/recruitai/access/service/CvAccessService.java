@@ -18,9 +18,12 @@ public class CvAccessService {
     private final CvDocumentOperations cvs;
     private final ApplicationCvAccess applications;
     private final AuditRecorder audits;
+    private final CvDeletionCoordinator deletionCoordinator;
 
-    public CvAccessService(CvDocumentOperations cvs, ApplicationCvAccess applications, AuditRecorder audits) {
+    public CvAccessService(CvDocumentOperations cvs, ApplicationCvAccess applications, AuditRecorder audits,
+            CvDeletionCoordinator deletionCoordinator) {
         this.cvs = cvs; this.applications = applications; this.audits = audits;
+        this.deletionCoordinator = deletionCoordinator;
     }
 
     public DownloadedCv download(UUID cvId, UUID userId, String role, UUID applicationId, String purpose) {
@@ -58,7 +61,7 @@ public class CvAccessService {
 
     public CvDeletion delete(UUID cvId, UUID userId, String role, long version) {
         if (!"CANDIDATE".equals(role)) throw new org.springframework.security.access.AccessDeniedException("Candidate access required");
-        CvDeletion result = cvs.markOwnedDeletion(cvId, userId, role, version, applications.isCvRetained(cvId));
+        CvDeletion result = deletionCoordinator.markAndDetach(cvId, userId, role, version);
         try { cvs.cleanupDeletion(cvId); } catch (ApiException ignored) { /* pending cleanup remains recoverable */ }
         return result;
     }

@@ -7,7 +7,6 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.util.UUID;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -22,7 +21,6 @@ import org.springframework.stereotype.Component;
 @Component
 @Profile("local-seed")
 final class LocalSeedCvInitializer implements ApplicationRunner {
-    static final UUID DOCUMENT_ID = UUID.fromString("80000000-0000-0000-0000-000000000001");
     static final String STORAGE_KEY = "seed-candidate-cv.pdf";
 
     private final Path storageRoot;
@@ -48,7 +46,8 @@ final class LocalSeedCvInitializer implements ApplicationRunner {
             Files.write(target, pdf(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
         }
         long size = Files.size(target);
-        int updated = jdbc.update("update cv_documents set size_bytes = ? where id = ?", size, DOCUMENT_ID);
+        int updated = jdbc.update("update cv_documents set size_bytes = ? where storage_key = ?", size,
+                STORAGE_KEY);
         if (updated != 1) {
             throw new IllegalStateException("Local seed CV metadata is missing");
         }

@@ -9,7 +9,7 @@ public class AccountToken {
     @Id private UUID id;
     @Column(name="user_id",nullable=false) private UUID userId;
     @Enumerated(EnumType.STRING) @Column(nullable=false,length=32) private AccountTokenPurpose purpose;
-    @Column(name="token_hash",nullable=false,columnDefinition="bytea") private byte[] tokenHash;
+    @Column(name="token_hash",nullable=false,columnDefinition="binary(32)") private byte[] tokenHash;
     @Column(name="created_at",nullable=false) private Instant createdAt;
     @Column(name="expires_at",nullable=false) private Instant expiresAt;
     @Column(name="consumed_at") private Instant consumedAt;

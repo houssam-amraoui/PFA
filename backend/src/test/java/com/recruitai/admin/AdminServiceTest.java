@@ -67,7 +67,6 @@ class AdminServiceTest {
         assertThat(result.companies().total()).isEqualTo(2);
         assertThat(result.jobs().byStatus()).containsEntry(JobStatus.PUBLISHED, 5L);
         assertThat(result.applications().total()).isEqualTo(6);
-        assertThat(result.unreadNotificationCount()).isZero();
     }
 
     @Test
@@ -168,7 +167,6 @@ class AdminServiceTest {
 
         assertThat(result.status()).isEqualTo(JobStatus.CLOSED);
         assertThat(result.eligibility().canApply()).isFalse();
-        assertThat(result.favorite()).isNull();
         verify(audits).record(actorId, "JOB_CLOSED", "JOB", jobId, Map.of(
                 "reason", "unsafe listing", "action", "CLOSE", "fromStatus", "PUBLISHED"));
     }

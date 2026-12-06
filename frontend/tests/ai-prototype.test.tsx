@@ -2,9 +2,9 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
-import App from "../src/App";
-import type { CandidateProfile } from "../src/candidate-api";
-import type { AnalysisReview, AnalysisStatus, CorrectionRequest, CvView, ProfessionalInput } from "../src/cv-api";
+import App from "../src/app/App";
+import type { CandidateProfile } from "../src/features/candidate/candidate-api";
+import type { AnalysisReview, AnalysisStatus, CorrectionRequest, CvView, ProfessionalInput } from "../src/features/cv/cv-api";
 import { authConfig, sessionFor } from "./auth-fixtures";
 
 const professional: ProfessionalInput = {
@@ -22,7 +22,7 @@ const profileFixture: CandidateProfile = {
   preferredJobTitles: ["Backend Developer"], preferredLocations: [{ city: "Casablanca", country: "MA" }],
   preferredWorkModes: ["HYBRID"], preferredContractTypes: ["FULL_TIME"], profileVisibility: "PRIVATE",
   version: 4, primaryCvId: "1", sourceAnalysisId: null,
-  readiness: { embedding: "NOT_READY", matching: "NOT_READY", reasonCode: null, updatedAt: null },
+  readiness: { matching: "NOT_READY", reasonCode: null, updatedAt: null },
   updatedAt: "2026-09-20T10:00:00Z",
 };
 const cvFixture: CvView = {
@@ -52,7 +52,7 @@ function review(status: AnalysisStatus, id = "analysis-1"): AnalysisReview {
       cvId: "1", result: status === "COMPLETED" ? professional : null,
       failure: status === "FAILED" ? { code: "PROVIDER_UNAVAILABLE", message: "The AI provider cannot be reached right now.", retryable: true } : null,
       importedProfileVersion: null,
-      readiness: { embedding: "NOT_READY", matching: "NOT_READY", reasonCode: "ANALYSIS_NOT_ADOPTED", updatedAt: null },
+      readiness: { matching: "NOT_READY", reasonCode: "ANALYSIS_NOT_ADOPTED", updatedAt: null },
     },
     lastCompleted: null, profileVersion: currentProfile.version, sourceAnalysisId: currentProfile.sourceAnalysisId,
   };

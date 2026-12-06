@@ -40,8 +40,7 @@ class MatchUpsertServiceTest {
                 MatchComponent.EXPERIENCE, ComponentScore.applicable(new BigDecimal("100"), "experience"),
                 MatchComponent.EDUCATION, ComponentScore.inapplicable("none"),
                 MatchComponent.LOCATION, ComponentScore.applicable(new BigDecimal("100"), "location"),
-                MatchComponent.LANGUAGE, ComponentScore.inapplicable("none"),
-                MatchComponent.SEMANTIC, ComponentScore.applicable(new BigDecimal("80"), "semantic")));
+                MatchComponent.LANGUAGE, ComponentScore.inapplicable("none")));
         var service = new MatchUpsertService(repository, new MatchExplanationGenerator(), new ObjectMapper(),
                 entityManager, Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC));
         UUID profile = UUID.randomUUID(); UUID job = UUID.randomUUID(); UUID analysis = UUID.randomUUID();
@@ -66,7 +65,6 @@ class MatchUpsertServiceTest {
 
     private static MatchUpsertCommand command(UUID profile, UUID job, UUID analysis,
             MatchScoreAggregator.AggregationResult aggregation, List<SkillDetailData> details) {
-        return new MatchUpsertCommand(profile, job, analysis, 1, 1, "provider", "model", "revision", 3,
-                aggregation, details);
+        return new MatchUpsertCommand(profile, job, analysis, 1, 1, aggregation, details);
     }
 }

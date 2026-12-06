@@ -121,6 +121,14 @@ public class CandidateProfile {
         this.updatedAt = Objects.requireNonNull(now);
     }
 
+    public boolean detachSourceAnalysis(UUID analysisId, Instant now) {
+        if (!Objects.equals(sourceAnalysisId, analysisId)) return false;
+        sourceAnalysisId = null;
+        profileRevision++;
+        updatedAt = Objects.requireNonNull(now);
+        return true;
+    }
+
     public boolean professionalContentEmpty() {
         return sourceAnalysisId == null && headline == null && summary == null && totalExperienceYears == null
                 && educationLevel == null && skills.isEmpty() && languages.isEmpty() && experiences.isEmpty()

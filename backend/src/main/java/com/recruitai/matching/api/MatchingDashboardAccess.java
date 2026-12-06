@@ -14,12 +14,12 @@ public interface MatchingDashboardAccess {
     Summary candidate(UUID userId, String authenticatedRole, int limit);
 
     record Summary(DashboardReadiness readiness, long scoredCount, List<DashboardRecommendation> top) {}
-    record DashboardReadiness(Readiness embedding, Readiness matching, String reasonCode, Instant updatedAt) {}
+    record DashboardReadiness(Readiness matching, String reasonCode, Instant updatedAt) {}
     record DashboardRecommendation(UUID id, DashboardJob job, DashboardMatchAvailability match) {}
     record DashboardJob(UUID id, String title, DashboardCompany company, String city, String country,
                    WorkMode workMode, ContractType contractType, BigDecimal minimumExperienceYears,
                    JobStatus status, Instant applicationDeadline, Instant publishedAt,
-                   DashboardEligibility eligibility, Boolean favorite) {}
+                   DashboardEligibility eligibility) {}
     record DashboardCompany(UUID id, String name, String logoUrl) {}
     record DashboardEligibility(boolean canApply, String reasonCode) {}
     record DashboardMatchAvailability(Readiness state, String reasonCode, DashboardMatchScore score) {}
@@ -30,7 +30,7 @@ public interface MatchingDashboardAccess {
                       long jobRevision, String scoringVersion) {}
     record DashboardComponents(DashboardScoreComponent skills, DashboardScoreComponent experience,
                       DashboardScoreComponent education, DashboardScoreComponent locationAndWorkMode,
-                      DashboardScoreComponent language, DashboardScoreComponent semantic) {}
+                      DashboardScoreComponent language) {}
     record DashboardScoreComponent(boolean applicable, BigDecimal score, BigDecimal effectiveWeight, String evidence) {}
     record DashboardSkill(UUID id, String name) {}
 }

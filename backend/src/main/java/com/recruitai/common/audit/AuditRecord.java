@@ -20,7 +20,7 @@ class AuditRecord {
     @Column(name = "target_id", nullable = false) private UUID targetId;
     @Column(name = "occurred_at", nullable = false) private Instant occurredAt;
     @Column(name = "correlation_id", nullable = false) private UUID correlationId;
-    @JdbcTypeCode(SqlTypes.JSON) @Column(nullable = false, columnDefinition = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON) @Column(nullable = false, columnDefinition = "json")
     private Map<String, Object> metadata;
 
     protected AuditRecord() {}

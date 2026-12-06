@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import App from "../src/App";
+import App from "../src/app/App";
 import type {
   CandidateProfile,
   UpdateCandidateProfileRequest,
-} from "../src/candidate-api";
+} from "../src/features/candidate/candidate-api";
 import { authConfig, sessionFor } from "./auth-fixtures";
 
 const profileFixture: CandidateProfile = {
@@ -72,7 +72,6 @@ const profileFixture: CandidateProfile = {
   primaryCvId: null,
   sourceAnalysisId: null,
   readiness: {
-    embedding: "READY",
     matching: "READY",
     reasonCode: null,
     updatedAt: "2026-09-23T10:00:00Z",

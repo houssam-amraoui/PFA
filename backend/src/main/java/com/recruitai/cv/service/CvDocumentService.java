@@ -146,14 +146,14 @@ public class CvDocumentService implements CvDocumentOperations, CvApplicationAcc
     public CvDeletion markOwnedDeletion(UUID cvId, UUID userId, String role, long expectedVersion, boolean retained) {
         CandidateProfileReference profile = profiles.lockOwned(userId, role, profiles.requireOwned(userId, role).version());
         CvDocument cv = documents.lockOwned(cvId, profile.id()).orElseThrow(CvDocumentService::notFound);
-        if (cv.deletionPendingAt() != null) return deletion(cv);
+        if (cv.deletionPendingAt() != null) return deletion(cv, profile.sourceAnalysisId());
         if (cv.version() != expectedVersion) throw version();
         if (retained) throw new ApiException(HttpStatus.CONFLICT, "CV_RETAINED_BY_APPLICATION",
                 "This CV is retained by an application and cannot be deleted.");
         boolean wasPrimary = cv.primary();
         cv.markDeletionPending(clock.instant());
         if (wasPrimary) profiles.primaryCvChanged(profile.id(), clock.instant());
-        return deletion(documents.saveAndFlush(cv));
+        return deletion(documents.saveAndFlush(cv), profile.sourceAnalysisId());
     }
 
     @Override
@@ -209,7 +209,9 @@ public class CvDocumentService implements CvDocumentOperations, CvApplicationAcc
         return new ApplicationCv(cv.id(), cv.candidateProfileId(), cv.originalFilename(),
                 cv.mimeType(), cv.sizeBytes());
     }
-    private static CvDeletion deletion(CvDocument cv) { return new CvDeletion(cv.id(), "PENDING", cv.deletionPendingAt()); }
+    private static CvDeletion deletion(CvDocument cv, UUID sourceAnalysisId) {
+        return new CvDeletion(cv.id(), "PENDING", cv.deletionPendingAt(), cv.candidateProfileId(), sourceAnalysisId);
+    }
     private static ApiException notFound() { return new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "CV was not found."); }
     private static ApiException deleting() { return new ApiException(HttpStatus.CONFLICT, "CV_DELETING", "The CV is being deleted."); }
     private static ApiException version() { return new ApiException(HttpStatus.CONFLICT, "VERSION_CONFLICT", "The CV changed. Refresh before retrying."); }

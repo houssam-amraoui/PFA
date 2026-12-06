@@ -17,8 +17,6 @@ public class MatchExplanationGenerator {
         append(explanation, "Education", result.educationApplicable(), result.educationScore());
         append(explanation, "Location and work mode", result.locationApplicable(), result.locationScore());
         append(explanation, "Required languages", result.languageApplicable(), result.languageScore());
-        append(explanation, "Semantic similarity", result.semanticApplicable(), result.semanticScore());
-
         List<String> missingRequired = result.skillDetails().stream()
                 .filter(detail -> detail.matchType() == MatchSkillType.MISSING_REQUIRED)
                 .map(detail -> detail.skillName()).sorted(String.CASE_INSENSITIVE_ORDER).toList();

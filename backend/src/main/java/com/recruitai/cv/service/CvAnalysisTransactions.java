@@ -112,7 +112,7 @@ class CvAnalysisTransactions {
                 ? new AnalysisFailure(analysis.errorCode(), analysis.errorMessage(), retryable(analysis.errorCode())) : null;
         boolean adopted = analysis.id().equals(sourceAnalysisId);
         CvDtos.ReadinessView readiness = new CvDtos.ReadinessView(adopted ? Readiness.PENDING : Readiness.NOT_READY,
-                Readiness.NOT_READY, adopted ? "EMBEDDING_PENDING" : "ANALYSIS_NOT_ADOPTED", null);
+                adopted ? "RECALCULATING" : "ANALYSIS_NOT_ADOPTED", null);
         return new AnalysisView(analysis.id(), analysis.attemptNumber(), analysis.status().name(),
                 analysis.createdAt(), analysis.startedAt(), analysis.completedAt(), analysis.cvDocumentId(),
                 result, failure, analysis.importedProfileVersion(), readiness);

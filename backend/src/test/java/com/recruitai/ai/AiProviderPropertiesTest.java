@@ -19,8 +19,6 @@ class AiProviderPropertiesTest {
                 "recruitai.ai.provider-settings.base-url=http://localhost:1234/v1",
                 "recruitai.ai.provider-settings.api-key=local-key",
                 "recruitai.ai.provider-settings.chat-model=qwen",
-                "recruitai.ai.provider-settings.embedding-model=text-embedding",
-                "recruitai.ai.provider-settings.embedding-dimensions=768",
                 "recruitai.ai.provider-settings.timeout=30s",
                 "recruitai.ai.provider-settings.max-attempts=2")
                 .run(application -> {
@@ -28,16 +26,13 @@ class AiProviderPropertiesTest {
                     assertThat(properties.providerId()).isEqualTo("lm-studio");
                     assertThat(properties.getBaseUrl()).isEqualTo("http://localhost:1234/v1");
                     assertThat(properties.getChatModel()).isEqualTo("qwen");
-                    assertThat(properties.getEmbeddingDimensions()).isEqualTo(768);
                     assertThat(properties.getTimeout()).hasSeconds(30);
                 });
     }
 
     @Test
-    void rejectsInvalidUrlDimensionsAndRetryCount() {
+    void rejectsInvalidUrlAndRetryCount() {
         context.withPropertyValues("recruitai.ai.provider-settings.base-url=file:/tmp/model")
-                .run(application -> assertThat(application).hasFailed());
-        context.withPropertyValues("recruitai.ai.provider-settings.embedding-dimensions=0")
                 .run(application -> assertThat(application).hasFailed());
         context.withPropertyValues("recruitai.ai.provider-settings.max-attempts=4")
                 .run(application -> assertThat(application).hasFailed());

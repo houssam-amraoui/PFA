@@ -118,10 +118,10 @@ public class CompanyMembershipService {
     private static MemberView toView(MemberRow row, long activeEnabledAdmins) {
         UserRole userRole = UserRole.valueOf(row.getUserRole());
         MembershipRole membershipRole = MembershipRole.valueOf(row.getMembershipRole());
-        var identity = new MemberIdentity(row.getUserId(),
+        var identity = new MemberIdentity(UUID.fromString(row.getUserId()),
                 row.getFirstName(), row.getLastName(), row.getEmail(), userRole,
                 row.getUserEnabled(), row.getEmailVerifiedAt() != null, row.getUserVersion());
-        return new MemberView(row.getMemberId(), row.getCompanyId(), identity, membershipRole,
+        return new MemberView(UUID.fromString(row.getMemberId()), UUID.fromString(row.getCompanyId()), identity, membershipRole,
                 row.getActive(), row.getMembershipVersion(), row.getCreatedAt(),
                 canChangeActive(membershipRole, row.getActive(), row.getUserEnabled(), activeEnabledAdmins));
     }
@@ -150,7 +150,7 @@ public class CompanyMembershipService {
                     "Search text must contain between 1 and 200 characters.");
         }
         return "%" + value.toLowerCase(java.util.Locale.ROOT)
-                .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+                .replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
     }
 
     private record SortValue(String field, String direction) {

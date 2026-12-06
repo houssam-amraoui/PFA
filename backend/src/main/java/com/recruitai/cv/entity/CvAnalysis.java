@@ -21,10 +21,10 @@ public class CvAnalysis {
     @Column(name = "attempt_number", nullable = false) private int attemptNumber;
     @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20) private CvAnalysisStatus status;
     @Column(name = "extracted_text", columnDefinition = "text") private String extractedText;
-    @JdbcTypeCode(SqlTypes.JSON) @Column(name = "structured_result", columnDefinition = "jsonb") private String structuredResult;
-    @JdbcTypeCode(SqlTypes.JSON) @Column(name = "reviewed_result", columnDefinition = "jsonb") private String reviewedResult;
+    @JdbcTypeCode(SqlTypes.JSON) @Column(name = "structured_result", columnDefinition = "json") private String structuredResult;
+    @JdbcTypeCode(SqlTypes.JSON) @Column(name = "reviewed_result", columnDefinition = "json") private String reviewedResult;
     @Column(name = "reviewed_at") private Instant reviewedAt;
-    @JdbcTypeCode(SqlTypes.JSON) @Column(name = "raw_ai_response", columnDefinition = "jsonb") private String rawAiResponse;
+    @JdbcTypeCode(SqlTypes.JSON) @Column(name = "raw_ai_response", columnDefinition = "json") private String rawAiResponse;
     @Column(length = 100) private String provider;
     @Column(length = 200) private String model;
     @Column(name = "error_code", length = 100) private String errorCode;

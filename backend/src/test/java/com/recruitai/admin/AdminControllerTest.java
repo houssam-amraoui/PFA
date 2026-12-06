@@ -59,7 +59,7 @@ class AdminControllerTest {
                 new UserCounts(4, 3, 1, Map.of(UserRole.CANDIDATE, 4L)),
                 new CompanyCounts(2, Map.of(VerificationStatus.PENDING, 2L)),
                 new JobCounts(5, Map.of(JobStatus.PUBLISHED, 5L)),
-                new ApplicationCounts(6, Map.of(ApplicationStatus.SUBMITTED, 6L)), 0));
+                new ApplicationCounts(6, Map.of(ApplicationStatus.SUBMITTED, 6L))));
 
         mvc.perform(get("/api/v1/admin/dashboard").with(role("PLATFORM_ADMIN")))
                 .andExpect(status().isOk())

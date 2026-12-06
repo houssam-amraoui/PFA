@@ -73,7 +73,7 @@ public class InterviewService implements InterviewDashboardAccess {
         Set<String> responses = query.responses().stream().map(Enum::name).collect(Collectors.toSet());
         boolean responsesEmpty = responses.isEmpty();
         if (responsesEmpty) responses = Set.of("__NO_RESPONSE_FILTER__");
-        Page<UUID> page;
+        Page<String> page;
         if (candidate) {
             UUID profileId = applications.requireCandidateProfileId(userId, role);
             page = interviews.findCandidateIds(profileId, query.applicationId(), query.jobId(),
@@ -85,7 +85,7 @@ public class InterviewService implements InterviewDashboardAccess {
                     responsesEmpty, responses, query.from(), query.to(), query.sortField(),
                     query.sortDirection(), PageRequest.of(query.page(), query.size()));
         }
-        List<Interview> ordered = ordered(page.getContent());
+        List<Interview> ordered = ordered(page.getContent().stream().map(UUID::fromString).toList());
         Map<UUID, InterviewApplication> contexts = applications.findByIds(ordered.stream()
                 .map(Interview::applicationId).collect(Collectors.toSet()));
         Instant now = clock.instant();
@@ -183,8 +183,8 @@ public class InterviewService implements InterviewDashboardAccess {
         return ids.stream().map(values::get).toList();
     }
 
-    private InterviewDashboardAccess.Summary dashboard(Page<UUID> page, String role, Instant asOf) {
-        List<Interview> ordered = ordered(page.getContent());
+    private InterviewDashboardAccess.Summary dashboard(Page<String> page, String role, Instant asOf) {
+        List<Interview> ordered = ordered(page.getContent().stream().map(UUID::fromString).toList());
         Map<UUID, InterviewApplication> contexts = applications.findByIds(ordered.stream()
                 .map(Interview::applicationId).collect(Collectors.toSet()));
         List<InterviewDashboardAccess.UpcomingInterview> values = ordered.stream()
